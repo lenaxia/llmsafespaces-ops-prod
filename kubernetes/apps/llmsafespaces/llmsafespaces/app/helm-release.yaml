@@ -65,6 +65,20 @@ spec:
         pullPolicy: IfNotPresent
       inferenceRelay:
         enabled: false
+      # Design 0053 §4.5: controller.agentdDelivery.image is mandatory
+      # (no baked fallback) as of a chart version shipped after this
+      # cluster was first deployed in legacy baked-agentd mode. This
+      # cluster never set it before now.
+      #
+      # Value pulled from the "Merge Agentd Manifest" job's own "Print
+      # Helm values block for agentdDelivery" step, LLMSafeSpaces repo,
+      # Release workflow run 49931089100, job 153909818472, triggered by
+      # tag v0.44.51 (conclusion: success) -- the exact release this
+      # cluster's GitRepository is pinned to. Verified directly against
+      # the raw job log (not taken on trust) and confirmed the digest
+      # resolves to a real manifest on ghcr.io before pinning it here.
+      agentdDelivery:
+        image: ghcr.io/lenaxia/llmsafespaces/agentd@sha256:52a20aded64a5a3c5dd29975bb5ed79102449a5ddde74341817c55304f0faa69
 
     # See lenaxia/LLMSafeSpaces#474: chart default points at maintainer's
     # private relay (relay.safespaces.dev). Empty → workspace agent
