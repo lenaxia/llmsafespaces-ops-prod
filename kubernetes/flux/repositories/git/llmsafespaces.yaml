@@ -29,4 +29,4 @@ spec:
     tag: v0.44.51
   ignore: |
     /*
-    !/charts
+    !/helm
