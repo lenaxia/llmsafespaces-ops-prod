@@ -122,7 +122,30 @@ spec:
         tag: ${IMAGE_TAG_FRONTEND}
         pullPolicy: IfNotPresent
       ingress:
-        enabled: true
+        # DELIBERATELY DISABLED -- do not re-enable without the
+        # account owner's explicit, specific confirmation.
+        #
+        # This app is deployed in an Isengard-provisioned (non-personal
+        # per Amazon policy) AWS account; whether it should be publicly
+        # internet-facing, Midway-gated, or private-only is a real,
+        # still-open policy question. Pending that, the standing
+        # mitigation is: the Ingress does not exist at all, so AWS LBC
+        # never creates a listener rule/target-group binding for this
+        # host on the shared ALB (which also serves Grafana via a
+        # separate Ingress, untouched by this).
+        #
+        # History: originally closed via a live `ingressClassName:
+        # disabled` patch applied directly to the cluster object
+        # (bypassing Helm) plus a direct ALB listener-rule edit when
+        # that patch got reverted by a subsequent `helm upgrade` and the
+        # AWS LBC admission webhook started rejecting the old trick
+        # (`disabled` must now resolve to a real IngressClass object,
+        # which it doesn't). `enabled: false` here is the durable,
+        # GitOps-managed equivalent: Helm never creates the Ingress, so
+        # there's no live-vs-declared drift for Helm or AWS LBC to ever
+        # revert. Flip back to `true` only on the owner's explicit
+        # instruction to open public access.
+        enabled: false
         className: alb
         host: ${DOMAIN}
         # Chart's frontend-ingress.yaml hardcodes a `tls:` block for
