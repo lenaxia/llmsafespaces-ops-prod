@@ -8,9 +8,25 @@ spec:
   interval: 1h
   url: https://github.com/lenaxia/LLMSafeSpaces.git
   ref:
-    # Pin to a specific tag/commit for reproducibility. Bump when
-    # upstream releases. Currently main is fine; pin when stable.
-    branch: main
+    # Pinned 2026-12-19 ahead of the EKS 1.35 + Flux 2.8 migration.
+    # The cluster has had zero live workers since ~Aug 2026; letting
+    # Flux free-pull `main` on reconnect would apply ~5 months of
+    # unvalidated upstream commits in one shot. Survey of
+    # github.com/lenaxia/LLMSafeSpaces tags (full history, not just
+    # the 3 most recent by naive `git tag` sort): every tag since
+    # v0.21.0 (2026-08-25) already carries `kubeVersion: ">=1.35.0-0"`
+    # in helm/Chart.yaml, so there is no older tag that is both
+    # "recent" and installable on a sub-1.35 cluster as a stepping
+    # stone -- this cluster must already be at 1.35 before Flux can
+    # install any tag from the last ~4 months regardless. Picked
+    # v0.44.51 (2026-12-16): recent, but 3 days old rather than
+    # today's HEAD (v0.44.53, tagged 2026-12-19), giving it some time
+    # to have been exercised elsewhere before this cluster pulls it.
+    # Re-verify this is still a reasonable choice at execution time
+    # (`git fetch --tags` -- this repo commits daily) and bump
+    # deliberately once this infra has been validated against it,
+    # rather than reverting to `branch: main`.
+    tag: v0.44.51
   ignore: |
     /*
     !/charts
