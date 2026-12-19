@@ -162,6 +162,20 @@ spec:
     rbac:
       scope: cluster
 
+    # The chart's relayOnlyKeyDelivery default flipped true->enabled in
+    # US-72.5 (see docs/runbooks/relay-only-flip.md), after this cluster
+    # was first deployed. With rbac.scope=cluster, the chart's own
+    # fail-loud guard (helm/templates/llm-relay-rbac.yaml) now hard-fails
+    # the render: enabling it under cluster scope would grant cluster-
+    # wide Secret get/list/watch and defeat design 0058 §4.3's no-read
+    # guarantee. The runbook's documented remediation for an existing
+    # cluster-scope install is exactly this: pin the flag off (the
+    # alternative, migrating to namespace scope, reopens #469 above).
+    # This restores this cluster's original pre-flip behavior; revisit
+    # if the project ever wants relay-only key delivery here.
+    relayOnlyKeyDelivery:
+      enabled: false
+
     webhooks:
       enabled: true
       # See `install.remediation` comment above — Fail on steady state.
