@@ -79,6 +79,36 @@ spec:
       # resolves to a real manifest on ghcr.io before pinning it here.
       agentdDelivery:
         image: ghcr.io/lenaxia/llmsafespaces/agentd@sha256:52a20aded64a5a3c5dd29975bb5ed79102449a5ddde74341817c55304f0faa69
+      # Design 0053 §4.2/§4.5: controller.opencodeDelivery.image is a
+      # SEPARATE mandatory pin from agentdDelivery (independent
+      # rollback/cadence by design) -- also never set before now.
+      # Confirmed the manifest already carries the required
+      # dev.llmsafespaces/opencode.sha256-{amd64,arm64} annotations
+      # (the #1116 follow-up this chart version depends on has landed),
+      # so the image-only "Renovate-friendly" form is safe without the
+      # binarySHA256* break-glass override.
+      #
+      # Value pulled from "Merge Opencode Manifest" job 153907647873,
+      # same run 49931089100 (tag v0.44.51), step "Print Helm values
+      # block for opencodeDelivery". Verified against the raw job log
+      # and confirmed the digest resolves to a real, annotated manifest
+      # on ghcr.io before pinning it here.
+      opencodeDelivery:
+        image: ghcr.io/lenaxia/llmsafespaces/opencode@sha256:cefd9a1e31a409371e57ffb3ea29b50cec919f3bcebfb7236018223ec3319406
+      # Design 0053 §5.4: controller.piDelivery.image -- a THIRD,
+      # independent mandatory pin (never had a baked-in mode, unlike
+      # agentd/opencode). Also never set before now.
+      #
+      # Value pulled from "Merge Pi Manifest" job 153909156708, same
+      # run 49931089100 (tag v0.44.51), step "Print Helm values block
+      # for piDelivery (Renovate-friendly: image-only)". Verified
+      # against the raw job log and confirmed the digest resolves to a
+      # real manifest on ghcr.io before pinning it here. The job's own
+      # printed block leaves the binarySHA256* break-glass pair
+      # commented out (image-only is its stated normal form); matched
+      # that here rather than adding an override it didn't ask for.
+      piDelivery:
+        image: ghcr.io/lenaxia/llmsafespaces/pi@sha256:3058791ff0a908161649c9926330ff65ad18bc3eba36357e89b96b60fde3d5a3
 
     # See lenaxia/LLMSafeSpaces#474: chart default points at maintainer's
     # private relay (relay.safespaces.dev). Empty → workspace agent
