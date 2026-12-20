@@ -203,6 +203,34 @@ spec:
     mcp:
       enabled: false
 
+    # Bedrock-via-IRSA (bedrock-irsa-design-sketch.md, LLMSafeSpaces PR
+    # #2444 and llmsafespaces-aws-cdk PR #18). region reuses the
+    # cluster-wide ${AWS_REGION} variable (kubernetes/flux/vars/
+    # cluster-settings.yaml) rather than a new CDK ConfigMap key --
+    # this repo's own convention (see that file's header comment) is to
+    # avoid duplicating a value CDK/cluster-settings already provides.
+    # invokeRoleArn comes from the cluster-config ConfigMap (CDK-managed),
+    # the same Flux postBuild substitution mechanism EXTERNAL_SECRETS_ROLE_ARN
+    # already uses.
+    # invokeRoleArn: the IAM role ARN every per-workspace ServiceAccount
+    #   is annotated with (eks.amazonaws.com/role-arn) — the controller
+    #   (not this chart) creates those ServiceAccounts, so this flows
+    #   through as a controller flag rather than a templated SA
+    #   manifest; see controller/internal/workspace/secrets.go's
+    #   ensureWorkspaceServiceAccount in the app repo.
+    #
+    # The admin/org-level credentials.bedrockEnabled instance setting
+    # (off by default) is the separate gate for whether the app actually
+    # seeds the Bedrock credential and offers it to workspaces — these
+    # chart values only control whether the PLATFORM INFRASTRUCTURE
+    # (env var, SA annotation) exists; flipping credentials.bedrockEnabled
+    # on with these chart values unset would seed a credential no pod can
+    # actually authenticate with, so both halves must be configured
+    # together for Bedrock to actually work end-to-end.
+    bedrock:
+      region: ${AWS_REGION}
+      invokeRoleArn: ${BEDROCK_INVOKE_ROLE_ARN}
+
     postgresql:
       host: ${POSTGRES_HOST}
       port: 5432
