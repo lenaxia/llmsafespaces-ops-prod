@@ -46,7 +46,22 @@ spec:
     # actually needs to function -- the image alone, hand-pushed
     # earlier, had no effect until this chart change landed too).
     # Verified single-commit over v0.44.61 via the same check.
-    tag: v0.44.62
+    #
+    # Advanced again, 2026-12-22, to v0.44.64 (v0.44.63 touched no
+    # helm/ files, so skipped): #2444, the Bedrock-via-IRSA chart
+    # support (the bedrock.region/invokeRoleArn values + the
+    # --bedrock-region/--bedrock-invoke-role-arn controller flags).
+    # The CDK side's image-ref bump (api/controller/frontend to
+    # 0.44.64) landed first without this -- the running controller had
+    # no bedrock flags at all until this pin advance, confirmed live
+    # (helm get values showed bedrock.invokeRoleArn set, but the actual
+    # Deployment spec's args had neither flag, because the CHART
+    # template pin was still v0.44.62, which predates #2444 entirely --
+    # image refs and the chart template pin are two separate
+    # mechanisms, and only the former had been advanced). Verified
+    # single-commit (+ its own appVersion bump) over v0.44.62 via
+    # `git log v0.44.62..v0.44.64 --oneline -- helm/`.
+    tag: v0.44.64
   ignore: |
     /*
     !/helm
