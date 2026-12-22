@@ -1,0 +1,46 @@
+---
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: reloader
+  namespace: reloader
+spec:
+  interval: 30m
+  chart:
+    chart: reloader
+    version: 2.2.21
+    sourceRef:
+      kind: HelmRepository
+      name: stakater
+      namespace: flux-system
+  install:
+    remediation:
+      retries: 3
+  upgrade:
+    cleanupOnFail: true
+    remediation:
+      strategy: rollback
+      retries: 3
+  values:
+    # The image itself is mirrored into this account's own ECR (same
+    # CDK-bootstrap container-assets repo the Tunnels sidecar image
+    # uses), not pulled from ghcr.io at runtime -- same reasoning as
+    # Amazon's standard guidance on hosting third-party dependencies in
+    # AWS infrastructure rather than letting live workloads pull from
+    # public registries. Real digest confirmed:
+    # sha256:6db73e650254f864f19a9c9d13fb9467744550337a5366786fa2e91837447dd7
+    # (re-tagged from the real upstream ghcr.io/stakater/reloader:v1.4.25,
+    # itself sha256:db8b1818f5da373ab85c05b30220fcae80a9ac0532052e6d68a6a5999111f18f).
+    image:
+      repository: 572169125554.dkr.ecr.us-west-2.amazonaws.com/cdk-hnb659fds-container-assets-572169125554-us-west-2
+      tag: reloader-v1.4.25
+    reloader:
+      # Scoped to just this app's namespace -- this is a single-app
+      # cluster, no reason to grant cluster-wide ConfigMap/Secret watch.
+      # watchGlobally: false + a non-empty namespaces list makes the
+      # chart create a namespace-scoped Role+RoleBinding instead of a
+      # ClusterRole (per the chart's own values.yaml comment).
+      watchGlobally: false
+      namespaces:
+        - llmsafespaces
+      logLevel: info

@@ -8,4 +8,5 @@ resources:
   - ./flux-system
   - ./monitoring
   - ./security
+  - ./reloader
   - ./llmsafespaces
