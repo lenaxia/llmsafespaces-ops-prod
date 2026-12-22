@@ -123,18 +123,23 @@ spec:
     # authenticated with the pod's own ServiceAccount token) to fetch the
     # actual secrets batch. This policy's default-deny-egress never had a
     # rule allowing that in-cluster hop, so every resync silently failed
-    # with a 5s client timeout (context deadline exceeded) -- confirmed
-    # directly: curl from inside a live workspace pod to the API
-    # Service's bare ClusterIP (bypassing DNS entirely) also timed out,
-    # ruling out a DNS-only issue. This is why NO workspace on this
-    # cluster could ever receive a credential applied/changed after its
-    # own pod booted (new credential created, admin enable flag flipped,
-    # etc.) -- every provider credential's live-apply path, not just
-    # Bedrock. Scoped to the real API pod's own labels + port (same
-    # selector the API Service itself uses, confirmed against `kubectl
-    # get svc llmsafespaces-api -o jsonpath='{.spec.selector}'`), not a
-    # namespace-wide or wildcard rule, consistent with this file's own
-    # stated minimal-allowlist discipline.
+    # with a 5s client timeout (context deadline exceeded). This is why
+    # NO workspace on this cluster could ever receive a credential
+    # applied/changed after its own pod booted (new credential created,
+    # admin enable flag flipped, etc.) -- every provider credential's
+    # live-apply path, not just Bedrock.
+    #
+    # Uses toEndpoints on the real API pod's own labels, the standard
+    # Cilium idiom (same shape as the controller-webhook rule below and
+    # the kube-dns rule above). An extensive live investigation earlier
+    # the same day found this (and toServices, and even raw pod-IP
+    # traffic with no rule at all) INTERMITTENTLY unreliable --
+    # specifically for traffic a gVisor-sandboxed workspace pod
+    # originated, on this cluster's Cilium 1.17.6 + KubeProxyReplacement
+    # build. gvisor.enabled was flipped to false the same day (see
+    # helm-release.yaml's gvisor block) specifically to resolve that
+    # class of flakiness; this rule only needs to be reliable for
+    # ordinary (non-gVisor) pod-to-pod traffic, which it is.
     - toEndpoints:
         - matchLabels:
             k8s:io.kubernetes.pod.namespace: llmsafespaces

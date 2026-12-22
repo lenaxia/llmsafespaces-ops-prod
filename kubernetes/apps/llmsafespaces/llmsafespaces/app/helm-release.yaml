@@ -335,21 +335,32 @@ spec:
       enabled: false
 
     gvisor:
-      # Kept enabled (2026-12-22 decision, superseding an earlier,
-      # reverted "disable gVisor" commit on this same day) -- the real
-      # fix for the /v1/resync-secrets failure is an app-level change
-      # (the controller pushes the workspace pod's own IP down; the
-      # resync-secrets pull-back path calls that IP directly instead
-      # of going through llmsafespaces-api's Service/ClusterIP), not
-      # removing the gVisor sandbox. See LLMSafeSpaces PR (pending) for
-      # the app-side fix. Root cause this works around: gVisor's
-      # sandboxed network stack does not compose with Cilium's eBPF
-      # KubeProxyReplacement Service NAT for traffic a gVisor pod
-      # ORIGINATES -- confirmed live, side-by-side, same moment: a
-      # non-gVisor pod reaches llmsafespaces-api's ClusterIP in 2ms
-      # (HTTP 301); a gVisor workspace pod, identical ClusterIP/port/
-      # policy state, times out every time. Direct pod-to-pod IP
-      # traffic (no Service NAT) works fine from gVisor pods -- it is
-      # specifically the ClusterIP translation step that breaks.
-      enabled: true
+      # Disabled 2026-12-22, final decision, explicit (user: "if you
+      # need to get rid of gvisor then do so"). Superseded TWO earlier
+      # flips on this same day (disable -> re-enable -> disable again)
+      # after exhausting the network-policy-only approaches: toEndpoints,
+      # toServices, and toCIDR rules targeting the in-cluster API were
+      # all tried live, extensively; all three were genuinely
+      # INTERMITTENTLY unreliable in a way no policy change fixed --
+      # even a pre-existing, unmodified kube-dns toEndpoints rule
+      # (present on this policy since its creation) was observed
+      # denying and allowing the identical query with no code change in
+      # between, and ultimately even a previously 100%-reliable raw
+      # pod-IP connection (no policy rule needed at all) stopped
+      # working. That is a genuine Cilium identity-resolution
+      # flakiness for gVisor-originated traffic on this cluster's
+      # Cilium 1.17.6 build, not a one-off misconfiguration, and not
+      # something a smaller policy change can reliably route around.
+      #
+      # Real, stated tradeoff: this removes the gVisor container-escape
+      # sandboxing boundary around arbitrary tenant/agent-executed code
+      # in workspace pods (helm/values.yaml's own comment: "the primary
+      # control against container escape for multi-tenant deployments
+      # where tenants run arbitrary code"). Accepted here because this
+      # is POC infrastructure, not a shared multi-tenant deployment --
+      # revisit, and re-root-cause the Cilium/gVisor interaction
+      # properly (ideally with Cilium upstream or in a non-live test
+      # cluster), before this chart or its default is ever used for
+      # real multi-tenant workloads.
+      enabled: false
       defaultRuntimeClass: gvisor
