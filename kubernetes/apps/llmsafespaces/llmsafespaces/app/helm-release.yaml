@@ -209,12 +209,17 @@ spec:
           alb.ingress.kubernetes.io/inbound-ipv6-cidrs: "2400:cb00::/32,2606:4700::/32,2803:f800::/32,2405:b500::/32,2405:8100::/32,2a06:98c0::/29,2c0f:f248::/32"
       # Tunnels (tunnels.lab.aws.dev) AWS-mode sidecar: a Midway-gated
       # personal-access path that does NOT require the Ingress above.
-      # Enable/config (name/region/allow/image) comes from the
+      # Enable/config (name/region/allow/image) comes ENTIRELY from the
       # llmsafespaces-tunnels-values Secret's valuesFrom entry above --
-      # NOT inline here, since this repo is public. See the private
-      # LLMSafeSpacesTunnelsDeploy Brazil package for the real values and
-      # how to apply that Secret.
-      tunnelsSidecar: {}
+      # deliberately NOT set here at all (not even an empty placeholder:
+      # `tunnelsSidecar: {}` replaces the chart's own default map,
+      # leaving `.enabled` a true nil and the chart's template errors
+      # on that nil-chain access rather than treating it as false --
+      # caught live, 2026-12-22). Omitting the key here lets the
+      # chart's own `enabled: false` default stand on its own, and the
+      # Secret's values, when present, override it in full. See the
+      # private LLMSafeSpacesTunnelsDeploy Brazil package for the real
+      # values and how to apply that Secret.
 
     runtimeEnvironments:
       base:
