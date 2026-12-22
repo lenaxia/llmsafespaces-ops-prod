@@ -63,6 +63,20 @@ spec:
         security:
           allowedOrigins:
             - "https://${DOMAIN}"
+            # Added 2026-12-22: the real Tunnels (tunnels.lab.aws.dev)
+            # access URL for this cluster. Found missing live: the
+            # tunnel forwards traffic correctly at the network layer
+            # (confirmed all session via tunnel curl, which sends no
+            # Origin header), but a real browser's login POST was
+            # rejected at the API's CORS layer -- "CORS origin not
+            # allowed" in the API logs, origin exactly this tunnel
+            # URL, path /api/v1/auth/login -- because this origin was
+            # never added when Tunnels access was set up. Hardcoded
+            # rather than a variable since the tunnel hostname is
+            # derived deterministically from the account ID
+            # (aws--<account>--<app-name>.w.tunnels.lab.aws.dev) and
+            # does not change with DOMAIN.
+            - "https://aws--572169125554--llmsafespaces.w.tunnels.lab.aws.dev"
         logging:
           level: info
           development: false
