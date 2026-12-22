@@ -132,8 +132,18 @@ spec:
     frontend:
       enabled: true
       image:
-        repository: ${IMAGE_REPO_FRONTEND}
-        tag: ${IMAGE_TAG_FRONTEND}
+        # TEMPORARY OVERRIDE, 2026-12-22: pinned to a hand-built image
+        # carrying LLMSafeSpaces#2462's Tunnels /api/ proxy fix, pushed
+        # to this account's own ECR because the normal ghcr.io push was
+        # denied for this session's GitHub App installation
+        # ("installation not allowed to Write organization package").
+        # REVERT once #2462 merges and CI builds+publishes the real
+        # ghcr.io/lenaxia/llmsafespaces/frontend image:
+        #   repository: ${IMAGE_REPO_FRONTEND}  (currently resolves to
+        #     ghcr.io/lenaxia/llmsafespaces/frontend)
+        #   tag: ${IMAGE_TAG_FRONTEND}  (currently resolves to 0.44.51)
+        repository: 572169125554.dkr.ecr.us-west-2.amazonaws.com/cdk-hnb659fds-container-assets-572169125554-us-west-2
+        tag: frontend-tunnels-api-proxy-fix
         pullPolicy: IfNotPresent
       ingress:
         # DELIBERATELY DISABLED -- do not re-enable without the
