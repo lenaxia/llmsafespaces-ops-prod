@@ -335,29 +335,21 @@ spec:
       enabled: false
 
     gvisor:
-      # Disabled 2026-12-22, deliberate, explicit (user decision, POC
-      # account, not a default-change). Root cause: gVisor's sandboxed
-      # network stack does not compose with Cilium's eBPF
+      # Kept enabled (2026-12-22 decision, superseding an earlier,
+      # reverted "disable gVisor" commit on this same day) -- the real
+      # fix for the /v1/resync-secrets failure is an app-level change
+      # (the controller pushes the workspace pod's own IP down; the
+      # resync-secrets pull-back path calls that IP directly instead
+      # of going through llmsafespaces-api's Service/ClusterIP), not
+      # removing the gVisor sandbox. See LLMSafeSpaces PR (pending) for
+      # the app-side fix. Root cause this works around: gVisor's
+      # sandboxed network stack does not compose with Cilium's eBPF
       # KubeProxyReplacement Service NAT for traffic a gVisor pod
       # ORIGINATES -- confirmed live, side-by-side, same moment: a
       # non-gVisor pod reaches llmsafespaces-api's ClusterIP in 2ms
       # (HTTP 301); a gVisor workspace pod, identical ClusterIP/port/
       # policy state, times out every time. Direct pod-to-pod IP
       # traffic (no Service NAT) works fine from gVisor pods -- it is
-      # specifically the ClusterIP translation step that breaks. This
-      # silently broke EVERY workspace's /v1/resync-secrets pull-back
-      # path (any credential create/enable-flag-flip after a workspace
-      # pod's own boot, not just Bedrock) on every workspace this
-      # cluster has ever run, cluster-wide, since gVisor was enabled.
-      #
-      # Real tradeoff, stated plainly: this removes the gVisor
-      # container-escape sandboxing boundary around arbitrary
-      # tenant-written/agent-executed code in workspace pods (helm/
-      # values.yaml's own comment: "the primary control against
-      # container escape for multi-tenant deployments where tenants
-      # run arbitrary code"). Acceptable here because this is POC
-      # infrastructure, not a shared multi-tenant deployment --
-      # revisit before this chart (or this flag's default) is ever
-      # used for real multi-tenant workloads.
-      enabled: false
+      # specifically the ClusterIP translation step that breaks.
+      enabled: true
       defaultRuntimeClass: gvisor
