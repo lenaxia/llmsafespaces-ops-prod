@@ -300,7 +300,7 @@ spec:
     # Site key is public and lives in cluster-config as TURNSTILE_SITE_KEY,
     # substituted here via Flux postBuild.
     turnstile:
-      enabled: true
+      enabled: false
       siteKey: ${TURNSTILE_SITE_KEY}
       secretKey:
         existingSecret: llmsafespaces-credentials
