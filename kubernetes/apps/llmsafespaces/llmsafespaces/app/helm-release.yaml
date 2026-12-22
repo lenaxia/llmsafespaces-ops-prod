@@ -91,8 +91,35 @@ spec:
       # cluster's GitRepository is pinned to. Verified directly against
       # the raw job log (not taken on trust) and confirmed the digest
       # resolves to a real manifest on ghcr.io before pinning it here.
+      #
+      # Updated 2026-12-22 to the v0.44.64 build -- the real, final root
+      # cause of Bedrock-via-IRSA never actually rendering into a live
+      # workspace's agent-config.json: the pinned v0.44.51 agentd binary
+      # genuinely PREDATES PR #2444 (confirmed via `git diff
+      # v0.44.51..main -- pkg/secrets/types.go`: v0.44.51 has neither
+      # the IsIRSABacked/Region fields nor the IRSA-aware branch in
+      # LLMProviderData.Validate()). Confirmed live, directly, in the
+      # platform-materialize init container's own log line on a real
+      # workspace pod: "llm-provider/amazon-bedrock: skipped -- invalid
+      # LLM provider data: apiKey is required" -- the pre-#2444
+      # Validate() unconditionally requiring apiKey, exactly as its own
+      # diff shows. This is why `agent-config.json`'s "provider" key
+      # never carried the amazon-bedrock entry despite every other
+      # layer (API bootstrap response, ServiceAccount IRSA annotation,
+      # controller flags, network egress) being independently
+      # confirmed correct. Digest pulled from the "Merge Agentd
+      # Manifest" job's "Print Helm values block for agentdDelivery"
+      # step, LLMSafeSpaces release workflow run 51037075259 (tag
+      # v0.44.64, conclusion: success); verified directly against the
+      # raw job log and confirmed the digest resolves to a real,
+      # correctly-tagged (0.44.64, latest) package version via the
+      # GitHub Packages API before pinning it here -- not taken on
+      # trust. opencodeDelivery/piDelivery below are the upstream
+      # sst/opencode and earendil-works/pi binaries, a separate
+      # concern from this fix (agentd's own Go code, not the harness
+      # binary, does the IRSA validation/rendering) -- left untouched.
       agentdDelivery:
-        image: ghcr.io/lenaxia/llmsafespaces/agentd@sha256:52a20aded64a5a3c5dd29975bb5ed79102449a5ddde74341817c55304f0faa69
+        image: ghcr.io/lenaxia/llmsafespaces/agentd@sha256:278581e61121536f7fe2cdff3cb95a148b4cc242f4f19e9ada63a4fd1b101266
       # Design 0053 §4.2/§4.5: controller.opencodeDelivery.image is a
       # SEPARATE mandatory pin from agentdDelivery (independent
       # rollback/cadence by design) -- also never set before now.
