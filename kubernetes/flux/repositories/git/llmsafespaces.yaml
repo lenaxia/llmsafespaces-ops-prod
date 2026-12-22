@@ -39,7 +39,14 @@ spec:
     # removing a personal alias from the chart's own default values
     # (this repo is public). Verified single-commit over v0.44.60 via
     # the same `git log ... -- helm/` check.
-    tag: v0.44.61
+    #
+    # Advanced again, same day, to v0.44.62: #2462, the Tunnels
+    # sidecar's /api/ proxy fix (the TUNNELS_SIDECAR_MODE env var +
+    # the copy-nginx-conf initContainer this tag's frontend image
+    # actually needs to function -- the image alone, hand-pushed
+    # earlier, had no effect until this chart change landed too).
+    # Verified single-commit over v0.44.61 via the same check.
+    tag: v0.44.62
   ignore: |
     /*
     !/helm
