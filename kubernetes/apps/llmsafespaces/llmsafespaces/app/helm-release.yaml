@@ -124,6 +124,21 @@ spec:
       piDelivery:
         image: ghcr.io/lenaxia/llmsafespaces/pi@sha256:3058791ff0a908161649c9926330ff65ad18bc3eba36357e89b96b60fde3d5a3
 
+    # Bedrock-via-IRSA (#2444, llmsafespaces-aws-cdk#18's BedrockInvokeRole,
+    # deployed live 2026-12-22). region reuses the existing ${AWS_REGION}
+    # cluster-settings substitution rather than a separate BEDROCK_REGION
+    # key (the CDK side tried and reverted a dedicated key -- avoiding
+    # duplicating what CDK already knows). invokeRoleArn comes from the
+    # cluster-config ConfigMap's BEDROCK_INVOKE_ROLE_ARN key (CDK output
+    # BedrockInvokeRoleArn), same Flux postBuild mechanism as
+    # EXTERNAL_SECRETS_ROLE_ARN. The controller -- not this chart --
+    # annotates each per-workspace ServiceAccount with this ARN
+    # (controller/internal/workspace/secrets.go's
+    # ensureWorkspaceServiceAccount, wired via --bedrock-invoke-role-arn).
+    bedrock:
+      region: "${AWS_REGION}"
+      invokeRoleArn: "${BEDROCK_INVOKE_ROLE_ARN}"
+
     # See lenaxia/LLMSafeSpaces#474: chart default points at maintainer's
     # private relay (relay.safespaces.dev). Empty → workspace agent
     # routes directly to opencode.ai/zen/v1 with the public anonymous key.
