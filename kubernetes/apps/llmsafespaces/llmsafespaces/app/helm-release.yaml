@@ -35,18 +35,21 @@ spec:
   # `cluster-llmsafespaces` dependsOn chain. HelmRelease.dependsOn
   # is for other HelmReleases, not Kustomizations, so we don't set it
   # here.
+  # Tunnels-specific values (real deployed IAM role ARN, the real sidecar
+  # image reference, and the --allow access list) live in a Secret applied
+  # directly to the cluster, NOT committed here or to any other repo in
+  # this project -- all three (LLMSafeSpaces, llmsafespaces-aws-cdk,
+  # llmsafespaces-ops-prod) are PUBLIC GitHub repos. See the private,
+  # Amazon-internal LLMSafeSpacesTunnelsDeploy Brazil package for the real
+  # facts and how to (re)apply this Secret. Secret content mirrors
+  # frontend.tunnelsSidecar / serviceAccount.frontend from that package's
+  # manifests/tunnels-values.yaml.
+  valuesFrom:
+    - kind: Secret
+      name: llmsafespaces-tunnels-values
+      valuesKey: values.yaml
+      optional: true
   values:
-    serviceAccount:
-      frontend:
-        # IRSA: llmsafespaces-aws-cdk PR #19's TunnelsSidecarRole, deployed
-        # live to account 572169125554 (ClusterStack output
-        # TunnelsSidecarRoleArn). Scopes ONLY execute-api:Invoke on
-        # Tunnels' own API Gateway -- nothing else. Grants the frontend
-        # Pod's tunnelsSidecar container the AWS SDK default credential
-        # chain Tunnels' AWS mode needs; the frontend's own nginx
-        # container doesn't use AWS APIs and ignores this annotation.
-        annotations:
-          eks.amazonaws.com/role-arn: arn:aws:iam::572169125554:role/LlmSafeSpaces-Cluster-TunnelsSidecarRoleAA4A9831-P9I0qWzFoSQ7
     api:
       replicaCount: 1
       image:
@@ -206,25 +209,12 @@ spec:
           alb.ingress.kubernetes.io/inbound-ipv6-cidrs: "2400:cb00::/32,2606:4700::/32,2803:f800::/32,2405:b500::/32,2405:8100::/32,2a06:98c0::/29,2c0f:f248::/32"
       # Tunnels (tunnels.lab.aws.dev) AWS-mode sidecar: a Midway-gated
       # personal-access path that does NOT require the Ingress above.
-      # Opens `tunnel create 8080 --aws --allow mikekao`, a tunnel to
-      # localhost:8080 (this Pod's own frontend container, same network
-      # namespace) using the frontend ServiceAccount's IRSA credentials.
-      #
-      # image.repository/tag: pushed by hand (no CI pipeline exists yet
-      # for this image) to this account's CDK-bootstrap ECR asset repo --
-      # built from llmsafespaces-aws-cdk PR #19's TunnelsSidecarRole-
-      # consuming sidecar via the real AgentOrchestratorTunnel Brazil
-      # package pattern (hermetic build, no public npm scope needed for
-      # @amzn/tunnels-cli; verified working: `docker run ... --version`
-      # -> "tunnel 0.8.3" as unprivileged UID 10101).
-      tunnelsSidecar:
-        enabled: true
-        name: llmsafespaces
-        region: us-west-2
-        allow: mikekao
-        image:
-          repository: 572169125554.dkr.ecr.us-west-2.amazonaws.com/cdk-hnb659fds-container-assets-572169125554-us-west-2
-          tag: tunnels-sidecar-20261222T074035Z
+      # Enable/config (name/region/allow/image) comes from the
+      # llmsafespaces-tunnels-values Secret's valuesFrom entry above --
+      # NOT inline here, since this repo is public. See the private
+      # LLMSafeSpacesTunnelsDeploy Brazil package for the real values and
+      # how to apply that Secret.
+      tunnelsSidecar: {}
 
     runtimeEnvironments:
       base:

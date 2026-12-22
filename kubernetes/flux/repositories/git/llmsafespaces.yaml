@@ -26,7 +26,20 @@ spec:
     # (`git fetch --tags` -- this repo commits daily) and bump
     # deliberately once this infra has been validated against it,
     # rather than reverting to `branch: main`.
-    tag: v0.44.51
+    #
+    # Advanced 2026-12-22 to v0.44.60, deliberately, per the above
+    # policy -- NOT a drift back to tracking `main`. This specific,
+    # single-commit bump (#2460: the Tunnels AWS-mode sidecar +
+    # frontend ServiceAccount) is the only change this tag advance
+    # picks up over v0.44.51; verified via `git log v0.44.51..v0.44.60
+    # --oneline -- helm/` before bumping, same discipline as the
+    # original pin choice above.
+    #
+    # Advanced again, same day, to v0.44.61: a follow-up fix (#2461)
+    # removing a personal alias from the chart's own default values
+    # (this repo is public). Verified single-commit over v0.44.60 via
+    # the same `git log ... -- helm/` check.
+    tag: v0.44.61
   ignore: |
     /*
     !/helm
