@@ -113,3 +113,34 @@ spec:
         - ports:
             - port: "443"
               protocol: TCP
+
+    # ---- In-cluster API callback ----
+    # Found missing live, 2026-12-22: workspace-agentd's own
+    # /v1/resync-secrets handler (cmd/workspace-agentd/resync_secrets.go)
+    # is PULL-based -- on receiving an admin's POST, agentd itself calls
+    # BACK OUT to the platform API (fetchBootstrapSecrets ->
+    # http://llmsafespaces-api.llmsafespaces.svc:8080/internal/v1/pod-bootstrap,
+    # authenticated with the pod's own ServiceAccount token) to fetch the
+    # actual secrets batch. This policy's default-deny-egress never had a
+    # rule allowing that in-cluster hop, so every resync silently failed
+    # with a 5s client timeout (context deadline exceeded) -- confirmed
+    # directly: curl from inside a live workspace pod to the API
+    # Service's bare ClusterIP (bypassing DNS entirely) also timed out,
+    # ruling out a DNS-only issue. This is why NO workspace on this
+    # cluster could ever receive a credential applied/changed after its
+    # own pod booted (new credential created, admin enable flag flipped,
+    # etc.) -- every provider credential's live-apply path, not just
+    # Bedrock. Scoped to the real API pod's own labels + port (same
+    # selector the API Service itself uses, confirmed against `kubectl
+    # get svc llmsafespaces-api -o jsonpath='{.spec.selector}'`), not a
+    # namespace-wide or wildcard rule, consistent with this file's own
+    # stated minimal-allowlist discipline.
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: llmsafespaces
+            app.kubernetes.io/component: api
+            app.kubernetes.io/name: llmsafespaces
+      toPorts:
+        - ports:
+            - port: "8080"
+              protocol: TCP
