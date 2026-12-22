@@ -7,12 +7,13 @@ metadata:
 spec:
   interval: 30m
   chart:
-    chart: reloader
-    version: 2.2.21
-    sourceRef:
-      kind: HelmRepository
-      name: stakater
-      namespace: flux-system
+    spec:
+      chart: reloader
+      version: 2.2.21
+      sourceRef:
+        kind: HelmRepository
+        name: stakater
+        namespace: flux-system
   install:
     remediation:
       retries: 3
