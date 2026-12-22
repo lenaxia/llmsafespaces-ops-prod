@@ -143,7 +143,7 @@ spec:
         #     ghcr.io/lenaxia/llmsafespaces/frontend)
         #   tag: ${IMAGE_TAG_FRONTEND}  (currently resolves to 0.44.51)
         repository: 572169125554.dkr.ecr.us-west-2.amazonaws.com/cdk-hnb659fds-container-assets-572169125554-us-west-2
-        tag: frontend-tunnels-api-proxy-fix
+        tag: frontend-tunnels-api-proxy-fix-v2
         pullPolicy: IfNotPresent
       ingress:
         # DELIBERATELY DISABLED -- do not re-enable without the
