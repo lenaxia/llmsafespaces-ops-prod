@@ -86,7 +86,12 @@ spec:
     # a user-visible outage, but genuinely inactive). Verified via
     # `git log v0.44.67..v0.44.68 --oneline -- helm/` -- one commit,
     # exactly the expected fix.
-    tag: v0.44.68
+    # Advanced again, 2026-12-23, to v0.44.69: enables the "global."
+    # Bedrock cross-region inference profiles alongside the existing
+    # "us." ones (per explicit user instruction), plus a cosmetic log-
+    # line fix. Verified via `git log v0.44.68..v0.44.69 --oneline --
+    # helm/` -- one commit, exactly the expected change.
+    tag: v0.44.69
   ignore: |
     /*
     !/helm
