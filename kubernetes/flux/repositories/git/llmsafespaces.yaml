@@ -86,12 +86,16 @@ spec:
     # a user-visible outage, but genuinely inactive). Verified via
     # `git log v0.44.67..v0.44.68 --oneline -- helm/` -- one commit,
     # exactly the expected fix.
-    # Advanced again, 2026-12-23, to v0.44.69: enables the "global."
-    # Bedrock cross-region inference profiles alongside the existing
-    # "us." ones (per explicit user instruction), plus a cosmetic log-
-    # line fix. Verified via `git log v0.44.68..v0.44.69 --oneline --
-    # helm/` -- one commit, exactly the expected change.
-    tag: v0.44.69
+    # Advanced again, 2026-12-23, to v0.44.71: the pod-boot-timing-race
+    # fix (chat sends queue until providers_connected instead of
+    # surfacing "Missing auth credential" on a brand-new pod -- this
+    # just reproduced live on a user's real, previously-working
+    # workspace), the opus-5-6 model-allowlist removal, and the
+    # CVE-2026-144776 es-toolkit pin. Verified via `git log
+    # v0.44.69..v0.44.71 --oneline -- helm/` -- two commits, both just
+    # the appVersion/CHANGELOG bump bundled with each release, no real
+    # chart template changes.
+    tag: v0.44.71
   ignore: |
     /*
     !/helm
