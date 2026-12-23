@@ -202,18 +202,26 @@ spec:
     frontend:
       enabled: true
       image:
-        # TEMPORARY OVERRIDE, 2026-12-22: pinned to a hand-built image
-        # carrying LLMSafeSpaces#2462's Tunnels /api/ proxy fix, pushed
-        # to this account's own ECR because the normal ghcr.io push was
-        # denied for this session's GitHub App installation
-        # ("installation not allowed to Write organization package").
-        # REVERT once #2462 merges and CI builds+publishes the real
-        # ghcr.io/lenaxia/llmsafespaces/frontend image:
-        #   repository: ${IMAGE_REPO_FRONTEND}  (currently resolves to
-        #     ghcr.io/lenaxia/llmsafespaces/frontend)
-        #   tag: ${IMAGE_TAG_FRONTEND}  (currently resolves to 0.44.51)
-        repository: 572169125554.dkr.ecr.us-west-2.amazonaws.com/cdk-hnb659fds-container-assets-572169125554-us-west-2
-        tag: frontend-tunnels-api-proxy-fix-v2
+        # Image ref comes from the cluster-config ConfigMap (CDK-managed
+        # via llmsafespaces:imageRefs context), same mechanism as
+        # api/controller above.
+        #
+        # REVERTED 2026-12-23: this was temporarily pinned to a
+        # hand-built ECR image (frontend-tunnels-api-proxy-fix-v2)
+        # because the normal ghcr.io push was denied for that session's
+        # GitHub App installation. #2462 (the Tunnels /api/ proxy fix
+        # this override existed to carry) merged on 2026-12-22 and has
+        # shipped in every real ghcr.io/lenaxia/llmsafespaces/frontend
+        # release since (confirmed directly: the real v0.44.71 tag's
+        # history contains #2462's merge commit via `git merge-base
+        # --is-ancestor`). Leaving this override in place was silently
+        # blocking every frontend fix released since 2026-12-22
+        # (including two genuine user-impacting fixes from this
+        # session: the 5.6-model-only allowlist and a pod-boot-timing
+        # race that surfaced live as "Missing auth credential" on a
+        # user's real workspace) from ever reaching the live cluster.
+        repository: ${IMAGE_REPO_FRONTEND}
+        tag: ${IMAGE_TAG_FRONTEND}
         pullPolicy: IfNotPresent
       ingress:
         # DELIBERATELY DISABLED -- do not re-enable without the
