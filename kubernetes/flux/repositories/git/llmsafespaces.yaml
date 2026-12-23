@@ -61,7 +61,14 @@ spec:
     # mechanisms, and only the former had been advanced). Verified
     # single-commit (+ its own appVersion bump) over v0.44.62 via
     # `git log v0.44.62..v0.44.64 --oneline -- helm/`.
-    tag: v0.44.64
+    # Advanced again, 2026-12-23, to v0.44.65: the Bedrock model-
+    # allowlist dynamic-derivation fix (BEDROCK_INVOKE_MODEL_IDS ->
+    # helm/values.yaml's bedrock.invokeModelIds -> the API deployment's
+    # new env var) + the 5.5+-only model-allowlist change. Verified via
+    # `git log v0.44.64..v0.44.65 --oneline -- helm/` -- two commits,
+    # both expected (the dynamic-derivation helm wiring + the
+    # changelog/appVersion bump commit).
+    tag: v0.44.65
   ignore: |
     /*
     !/helm

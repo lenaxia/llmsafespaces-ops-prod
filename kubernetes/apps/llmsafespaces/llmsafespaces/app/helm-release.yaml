@@ -133,7 +133,12 @@ spec:
       # concern from this fix (agentd's own Go code, not the harness
       # binary, does the IRSA validation/rendering) -- left untouched.
       agentdDelivery:
-        image: ghcr.io/lenaxia/llmsafespaces/agentd@sha256:278581e61121536f7fe2cdff3cb95a148b4cc242f4f19e9ada63a4fd1b101266
+        image: ghcr.io/lenaxia/llmsafespaces/agentd@sha256:07be3ee2f43468d3fa59adca5fd47401a18510cdcf2c459f4246057b1b7b48a9
+      # Updated 2026-12-23 to the real v0.44.65 build -- carries the
+      # BEDROCK_INVOKE_MODEL_IDS dynamic-derivation fix
+      # (resolveBedrockInvokeModelIDs in secrets_adapters.go) and the
+      # 5.5+-only model allowlist. Digest confirmed real and tagged
+      # 0.44.65/latest via the GitHub Packages API before pinning.
       # Design 0053 §4.2/§4.5: controller.opencodeDelivery.image is a
       # SEPARATE mandatory pin from agentdDelivery (independent
       # rollback/cadence by design) -- also never set before now.
@@ -179,6 +184,15 @@ spec:
     bedrock:
       region: "${AWS_REGION}"
       invokeRoleArn: "${BEDROCK_INVOKE_ROLE_ARN}"
+      # JSON array string. Sourced from llmsafespaces-aws-cdk's
+      # ClusterStack.bedrockInvokeModelIds output via the cluster-config
+      # ConfigMap's BEDROCK_INVOKE_MODEL_IDS key (same Flux postBuild
+      # mechanism as the other bedrock.* values). Read by the API at
+      # startup (api/internal/app/secrets_adapters.go's
+      # resolveBedrockInvokeModelIDs) instead of its own hardcoded
+      # fallback list -- CDK/IAM stays the single source of truth for
+      # which models are actually invokable.
+      invokeModelIds: "${BEDROCK_INVOKE_MODEL_IDS}"
 
     # See lenaxia/LLMSafeSpaces#474: chart default points at maintainer's
     # private relay (relay.safespaces.dev). Empty → workspace agent
