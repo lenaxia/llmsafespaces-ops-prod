@@ -68,7 +68,15 @@ spec:
     # `git log v0.44.64..v0.44.65 --oneline -- helm/` -- two commits,
     # both expected (the dynamic-derivation helm wiring + the
     # changelog/appVersion bump commit).
-    tag: v0.44.65
+    # Advanced again, 2026-12-23, to v0.44.67: PR #2468 (the Bedrock
+    # org-level write/configure surface, merged this session) + a
+    # same-day follow-up fix dropping non-invokable Bedrock catalog
+    # entries from the model picker (live-reproduced: the catalog
+    # offers a bare foundation-model ID that the IAM role cannot
+    # actually invoke, alongside its invokable region-prefixed
+    # inference-profile ID). Verified via `git log v0.44.65..v0.44.67
+    # --oneline -- helm/` -- two commits, both expected.
+    tag: v0.44.67
   ignore: |
     /*
     !/helm
