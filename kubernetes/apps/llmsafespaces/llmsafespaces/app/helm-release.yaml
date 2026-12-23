@@ -59,6 +59,27 @@ spec:
         repository: ${IMAGE_REPO_API}
         tag: ${IMAGE_TAG_API}
         pullPolicy: IfNotPresent
+      # Enabled 2026-12-23 per docs/runbooks/authority-flip.md (design
+      # 0055, Epic 69 close-out). Root cause of a live user report:
+      # GET .../contract-events was answering a typed 501 (the SSE
+      # live-streaming path -- the surface #2469's fix belongs to)
+      # because this flag had never been turned on on this cluster, in
+      # any version, ever. Preconditions checked before flipping:
+      # - D4 single-regime digest pins (agentdDelivery/opencodeDelivery
+      #   below) are both set.
+      # - Preflight: the one real, active workspace pod
+      #   (b0afb677-f2d9-4bd2-844c-00c46860b740) reported
+      #   ledger_in_flight=0 and agent_version 2.4.5 (>= the runbook's
+      #   1.18.15 floor) via its own statusz -- safe to flip with no
+      #   in-flight work to park.
+      # OPENCODE_V2_DELIVERY MUST stay "1" -- ValidateDeliveryFlags
+      # rejects AGENTD_STATE_AUTHORITY=1 with V2 delivery off as an
+      # illegal combination at API boot (M4: single delivery regime).
+      extraEnv:
+        - name: OPENCODE_V2_DELIVERY
+          value: "1"
+        - name: AGENTD_STATE_AUTHORITY
+          value: "1"
       config:
         security:
           allowedOrigins:
