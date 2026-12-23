@@ -76,7 +76,17 @@ spec:
     # actually invoke, alongside its invokable region-prefixed
     # inference-profile ID). Verified via `git log v0.44.65..v0.44.67
     # --oneline -- helm/` -- two commits, both expected.
-    tag: v0.44.67
+    # Advanced again, 2026-12-23, to v0.44.68: fixes
+    # BEDROCK_INVOKE_MODEL_IDS's real format (comma-separated, not
+    # JSON) -- the JSON-array-shaped value, substituted via Flux's own
+    # postBuild.substituteFrom into this file's quoted
+    # bedrock.invokeModelIds value, was being re-parsed by YAML as a
+    # flow sequence rather than a string, silently deactivating the
+    # dynamic-derivation fix since its own deploy (fail-open, so never
+    # a user-visible outage, but genuinely inactive). Verified via
+    # `git log v0.44.67..v0.44.68 --oneline -- helm/` -- one commit,
+    # exactly the expected fix.
+    tag: v0.44.68
   ignore: |
     /*
     !/helm
