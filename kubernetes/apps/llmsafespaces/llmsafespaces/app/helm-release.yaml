@@ -154,7 +154,35 @@ spec:
       # concern from this fix (agentd's own Go code, not the harness
       # binary, does the IRSA validation/rendering) -- left untouched.
       agentdDelivery:
-        image: ghcr.io/lenaxia/llmsafespaces/agentd@sha256:07be3ee2f43468d3fa59adca5fd47401a18510cdcf2c459f4246057b1b7b48a9
+        # Updated 2026-12-24 to the real v0.44.73 build -- carries the
+        # opencode live-streaming render fix (#2469/#2475, the render-
+        # plane delta join over the real 2.x wire). The prior v0.44.64
+        # digest predated this fix by several releases (.65/.69/.70/
+        # .71/.72/.73), none of which had ever advanced this pin --
+        # confirmed live, directly, on a real workspace pod's own
+        # mounted agentd image digest matching the stale v0.44.64
+        # value byte-for-byte, and on the workspace's own controller
+        # condition (AgentdVersionStale) reflecting it. Filed as
+        # lenaxia/llmsafespaces-ops-prod#10.
+        #
+        # v0.44.73's release workflow fired three times (retries) and
+        # each run independently built and pushed a DIFFERENT agentd
+        # image under the same mutable tag -- not byte-identical
+        # despite the same source commit. Checked which run's build
+        # actually won the tag: queried ghcr.io/v2/.../agentd/manifests
+        # /0.44.73 directly (not taken from any run's own log) and
+        # confirmed the live tag resolves to the digest pinned below.
+        # Verified it carries the required
+        # dev.llmsafespaces/agentd.sha256-{amd64,arm64} annotations
+        # (non-empty) and both linux/amd64 and linux/arm64
+        # platform manifests before pinning. The index's own
+        # dev.llmsafespaces/version annotation is empty on this (and
+        # every other) agentd build due to a separate, real bug --
+        # filed as lenaxia/LLMSafeSpaces#2493 -- which does not affect
+        # the digest's correctness, only the controller's ability to
+        # read the stamped version back out of it. Filed the retry-
+        # collision itself as lenaxia/LLMSafeSpaces#2494.
+        image: ghcr.io/lenaxia/llmsafespaces/agentd@sha256:09fdf52f57d30122011f46c7ce7a6bbde4451218bf536f5073e197a0f76d2c40
       # Updated 2026-12-23 to the real v0.44.65 build -- carries the
       # BEDROCK_INVOKE_MODEL_IDS dynamic-derivation fix
       # (resolveBedrockInvokeModelIDs in secrets_adapters.go) and the
@@ -175,7 +203,17 @@ spec:
       # and confirmed the digest resolves to a real, annotated manifest
       # on ghcr.io before pinning it here.
       opencodeDelivery:
-        image: ghcr.io/lenaxia/llmsafespaces/opencode@sha256:cefd9a1e31a409371e57ffb3ea29b50cec919f3bcebfb7236018223ec3319406
+        # Updated 2026-12-24 to the real v0.44.73 build, same reason
+        # and same verification as agentdDelivery above (#2469/#2475's
+        # live-streaming render fix; filed as
+        # lenaxia/llmsafespaces-ops-prod#10). Checked the live tag
+        # directly against ghcr.io rather than trusting any one
+        # release run's log (the same run fired three times with
+        # non-identical output -- lenaxia/LLMSafeSpaces#2494); the
+        # digest below is what 0.44.73 currently resolves to, carries
+        # the required dev.llmsafespaces/opencode.sha256-{amd64,arm64}
+        # annotations, and covers both linux/amd64 and linux/arm64.
+        image: ghcr.io/lenaxia/llmsafespaces/opencode@sha256:1dacaa264cfe39401e77a0028475b0b5a85185a134b51bb74c6295ec27860895
       # Design 0053 §5.4: controller.piDelivery.image -- a THIRD,
       # independent mandatory pin (never had a baked-in mode, unlike
       # agentd/opencode). Also never set before now.
