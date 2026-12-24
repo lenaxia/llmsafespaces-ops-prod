@@ -95,7 +95,16 @@ spec:
     # v0.44.69..v0.44.71 --oneline -- helm/` -- two commits, both just
     # the appVersion/CHANGELOG bump bundled with each release, no real
     # chart template changes.
-    tag: v0.44.71
+    # Advanced again, 2026-12-24, to v0.44.72: the SetModel live-session
+    # push fix (a workspace-level model change now also reaches an
+    # already-running session's own pinned model, not just the
+    # agent-level default for future sessions -- this is what let a real
+    # session stay stuck on a since-deprecated free model through every
+    # prior fix attempt). Verified via `git log v0.44.69..v0.44.72
+    # --oneline -- helm/` -- three commits, all just the appVersion/
+    # CHANGELOG bump bundled with each release, no real chart template
+    # changes.
+    tag: v0.44.72
   ignore: |
     /*
     !/helm
