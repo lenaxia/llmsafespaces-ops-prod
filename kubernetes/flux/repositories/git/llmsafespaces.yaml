@@ -104,7 +104,14 @@ spec:
     # --oneline -- helm/` -- three commits, all just the appVersion/
     # CHANGELOG bump bundled with each release, no real chart template
     # changes.
-    tag: v0.44.72
+    # Advanced again, 2026-12-24, to v0.44.73: the opencode live-
+    # streaming render fix (#2469/#2475 -- the render-plane delta join
+    # over the real 2.x wire) and the Bedrock-via-IRSA status
+    # configurability (#2465). Verified via `git diff v0.44.72..v0.44.73
+    # --stat -- helm/` -- only Chart.yaml's appVersion line moved; the
+    # full range's file list is otherwise app code, tests, goldens,
+    # docs and CI only, no chart template or values-schema changes.
+    tag: v0.44.73
   ignore: |
     /*
     !/helm
