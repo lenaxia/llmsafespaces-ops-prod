@@ -182,7 +182,17 @@ spec:
         # the digest's correctness, only the controller's ability to
         # read the stamped version back out of it. Filed the retry-
         # collision itself as lenaxia/LLMSafeSpaces#2494.
-        image: ghcr.io/lenaxia/llmsafespaces/agentd@sha256:09fdf52f57d30122011f46c7ce7a6bbde4451218bf536f5073e197a0f76d2c40
+        #
+        # Updated 2026-12-25 to the real v0.44.74 build -- carries the
+        # boot-replay credential/SSE-connect race fix (#2499, the
+        # whole reason this release exists; see the chart-pin comment
+        # above for the fix itself). Digest queried directly from
+        # ghcr.io/v2/.../agentd/manifests/0.44.74 (not from any CI job
+        # log), confirmed it carries the required
+        # dev.llmsafespaces/agentd.sha256-{amd64,arm64} annotations and
+        # both linux/amd64 and linux/arm64 platform manifests before
+        # pinning.
+        image: ghcr.io/lenaxia/llmsafespaces/agentd@sha256:3ae91815fa23519ec98977351418376d6d4d1441771958c0076232408620ee67
       # Updated 2026-12-23 to the real v0.44.65 build -- carries the
       # BEDROCK_INVOKE_MODEL_IDS dynamic-derivation fix
       # (resolveBedrockInvokeModelIDs in secrets_adapters.go) and the
@@ -213,7 +223,14 @@ spec:
         # digest below is what 0.44.73 currently resolves to, carries
         # the required dev.llmsafespaces/opencode.sha256-{amd64,arm64}
         # annotations, and covers both linux/amd64 and linux/arm64.
-        image: ghcr.io/lenaxia/llmsafespaces/opencode@sha256:1dacaa264cfe39401e77a0028475b0b5a85185a134b51bb74c6295ec27860895
+        #
+        # Updated 2026-12-25 to the real v0.44.74 build -- carries the
+        # boot-replay credential/SSE-connect race fix (#2499), same
+        # reason and verification as agentdDelivery above. Digest
+        # queried directly from ghcr.io/v2/.../opencode/manifests
+        # /0.44.74, confirmed required annotations and both platforms
+        # present before pinning.
+        image: ghcr.io/lenaxia/llmsafespaces/opencode@sha256:0b52e35560dde69517e942a572f521d10248a601d91c92233e20b8e8f7ba56ff
       # Design 0053 §5.4: controller.piDelivery.image -- a THIRD,
       # independent mandatory pin (never had a baked-in mode, unlike
       # agentd/opencode). Also never set before now.
@@ -227,7 +244,22 @@ spec:
       # commented out (image-only is its stated normal form); matched
       # that here rather than adding an override it didn't ask for.
       piDelivery:
-        image: ghcr.io/lenaxia/llmsafespaces/pi@sha256:3058791ff0a908161649c9926330ff65ad18bc3eba36357e89b96b60fde3d5a3
+        # Updated 2026-12-25 to the real v0.44.74 build. Pi's own
+        # source did not change between v0.44.73 and v0.44.74
+        # (confirmed via `git diff v0.44.73..v0.44.74 -- pkg/agent/pi/`
+        # -- no hits; the pi-tagged changes in this release are test
+        # files only, cmd/workspace-agentd/*_pi_2480_test.go, which do
+        # not affect the built pi image). The digest still changes
+        # between releases because each tag's build is a fresh image
+        # (new base layers / build metadata) even over an unchanged
+        # binary -- bumped here for consistency with the agentd/
+        # opencode pins and because the account owner asked explicitly
+        # to bump every tag. Digest queried directly from
+        # ghcr.io/v2/.../pi/manifests/0.44.74, confirmed the required
+        # dev.llmsafespaces/pi.sha256-{amd64,arm64} annotations and
+        # both linux/amd64 and linux/arm64 platform manifests before
+        # pinning.
+        image: ghcr.io/lenaxia/llmsafespaces/pi@sha256:b9386c1a5d30990af6a39ac29397caf38ad2f2d32c006a8bf943227d47aa8b6f
 
     # Bedrock-via-IRSA (#2444, llmsafespaces-aws-cdk#18's BedrockInvokeRole,
     # deployed live 2026-12-22). region reuses the existing ${AWS_REGION}
