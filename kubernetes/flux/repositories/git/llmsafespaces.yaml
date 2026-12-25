@@ -111,7 +111,23 @@ spec:
     # --stat -- helm/` -- only Chart.yaml's appVersion line moved; the
     # full range's file list is otherwise app code, tests, goldens,
     # docs and CI only, no chart template or values-schema changes.
-    tag: v0.44.73
+    #
+    # Advanced again, 2026-12-25, to v0.44.74: the boot-replay
+    # credential/SSE-connect race fix (#2499) -- a real, previously
+    # undiagnosed production bug confirmed live on this cluster.
+    # agentd's boot-time turn-replay could fire opencode's first-ever
+    # LLM call before the AWS SDK's own credential chain resolved
+    # IRSA (AI.Error.Authentication: Missing auth credential: value),
+    # confirmed via exact-second log correlation with the turn-resume
+    # fire and a clean A/B control (a session with nothing to resume
+    # never hit the race). A second, independent race compounded it:
+    # the SSE subscriber's own startup backoff could lose the
+    # resulting session.execution.failed event. Two new, bounded,
+    # disableable gates close both, wired into both the opencode and
+    # pi boot paths. Verified via `git diff v0.44.73..v0.44.74 --stat
+    # -- helm/` -- only Chart.yaml's appVersion line and CHANGELOG.md
+    # moved, no chart template or values-schema changes.
+    tag: v0.44.74
   ignore: |
     /*
     !/helm
