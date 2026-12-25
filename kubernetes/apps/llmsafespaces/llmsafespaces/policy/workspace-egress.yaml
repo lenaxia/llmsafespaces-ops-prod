@@ -120,6 +120,30 @@ spec:
     # `docker pull` during agent tasks. Docker Hub uses a nest of
     # subdomains (`registry-1.docker.io`, `production.cloudflare.docker.com`,
     # etc.); pattern-match on *.docker.io covers the common set.
+    #
+    # Go modules (added 2026-12-25, found missing live): `go build`/
+    # `go test`/`go mod download` inside a workspace timed out on every
+    # module fetch -- `go install`-style toolchain installs (e.g.
+    # mise's) failed trying to reach `dl.google.com`, and once a user
+    # worked around that by building the Go toolchain from source, the
+    # SAME workspace still couldn't fetch any of its ~50 Go
+    # dependencies (k8s.io, golang.org/x, google.golang.org, etc.),
+    # because none of this allowlist's existing entries cover the Go
+    # module ecosystem at all. Since Go 1.13 the `go` command defaults
+    # to fetching EVERY public module through the module mirror
+    # (`proxy.golang.org`) and verifying it against the checksum
+    # database (`sum.golang.org`) -- it only falls back to a module's
+    # own direct VCS host (github.com, etc., already allowlisted above)
+    # when the proxy itself errors for that specific module, or when
+    # GOPROXY=direct/GONOSUMCHECK is explicitly set. These two FQDNs
+    # cover the ordinary case for essentially all public Go modules,
+    # including the k8s.io/golang.org/x/google.golang.org hosts named
+    # above, without needing a per-host allowlist entry for each one.
+    # `dl.google.com` (Go toolchain *binary* downloads, e.g. a fresh
+    # mise/gvm install of the Go runtime itself) is intentionally NOT
+    # added here -- the base workspace image already ships a Go
+    # toolchain; only module fetching needs network access, and the
+    # module proxy is the narrower, already-audited surface.
     - toFQDNs:
         - matchName: registry.npmjs.org
         - matchName: pypi.org
@@ -130,6 +154,8 @@ spec:
         - matchPattern: "*.docker.io"
         - matchName: ghcr.io
         - matchPattern: "*.ghcr.io"
+        - matchName: proxy.golang.org
+        - matchName: sum.golang.org
       toPorts:
         - ports:
             - port: "443"
