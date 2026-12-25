@@ -127,7 +127,26 @@ spec:
     # pi boot paths. Verified via `git diff v0.44.73..v0.44.74 --stat
     # -- helm/` -- only Chart.yaml's appVersion line and CHANGELOG.md
     # moved, no chart template or values-schema changes.
-    tag: v0.44.74
+    #
+    # Advanced again, 2026-12-25, to v0.44.75: the SAME credential
+    # race (#2499), a SECOND time -- confirmed live, again, on this
+    # cluster, that a fresh v0.44.74 pod still hit the identical
+    # "Missing auth credential: value" failure roughly 6 minutes
+    # after a clean boot where #2499's own gate had already passed.
+    # Root cause: #2499's gate only covered the ONE-TIME boot replay;
+    # turn_resume.go's Observe (the SSE tracker's live, event-driven
+    # auto-resume classifier, running for the pod's ENTIRE lifetime,
+    # not just at boot) fires a resume on any browser-reconnect-
+    # triggered "roll-classified loss" at any later point in a
+    # session, with zero credential protection. Pi's own poll-based
+    # resume carried the identical gap. Fixed (#2517) with a separate,
+    # lighter gate for this hot path (one bounded check, one short
+    # grace wait and recheck, then fire regardless), plus a reusable
+    # test harness proving both the opencode and pi wiring. Verified
+    # via `git diff v0.44.74..v0.44.75 --stat -- helm/` -- only
+    # Chart.yaml's appVersion line moved, no chart template or
+    # values-schema changes.
+    tag: v0.44.75
   ignore: |
     /*
     !/helm
