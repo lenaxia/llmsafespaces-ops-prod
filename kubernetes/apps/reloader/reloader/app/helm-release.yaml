@@ -28,13 +28,23 @@ spec:
     # uses), not pulled from ghcr.io at runtime -- same reasoning as
     # Amazon's standard guidance on hosting third-party dependencies in
     # AWS infrastructure rather than letting live workloads pull from
-    # public registries. Real digest confirmed:
-    # sha256:6db73e650254f864f19a9c9d13fb9467744550337a5366786fa2e91837447dd7
-    # (re-tagged from the real upstream ghcr.io/stakater/reloader:v1.4.25,
-    # itself sha256:db8b1818f5da373ab85c05b30220fcae80a9ac0532052e6d68a6a5999111f18f).
+    # public registries.
+    #
+    # Multi-arch (arm64 Graviton prep): the `reloader-v1.4.25` tag above
+    # was an amd64-only re-tag; it's left in ECR for rollback but no
+    # longer referenced here. This tag is the full upstream OCI image
+    # index, copied as-is (same per-platform digests as upstream, not
+    # rebuilt), so it runs natively on both amd64 and arm64 nodes.
+    # Index digest: sha256:d2c4dbd49e4ff1e68eee0a9188377cf6e17573bef6bd94172e67a26aa64e6bdd
+    #   linux/amd64:   sha256:790c567fb89e65022f26da2591497c6ead74ba439ec1022a1d64e3bba45bca55
+    #   linux/arm64:   sha256:6263d61b739b3067e828058c7c69962d058327e85f6ec54cb9346d5d574df6d5
+    #   linux/arm/v7:  sha256:b36c3581e5646a8ba6a595c9a6dfa62c817500ef91988d07c951d29ba264d805
+    # (all three verified against the real upstream
+    # ghcr.io/stakater/reloader:v1.4.25 index,
+    # sha256:db8b1818f5da373ab85c05b30220fcae80a9ac0532052e6d68a6a5999111f18f).
     image:
       repository: 572169125554.dkr.ecr.us-west-2.amazonaws.com/cdk-hnb659fds-container-assets-572169125554-us-west-2
-      tag: reloader-v1.4.25
+      tag: reloader-v1.4.25-arm64
     reloader:
       # Scoped to just this app's namespace -- this is a single-app
       # cluster, no reason to grant cluster-wide ConfigMap/Secret watch.
