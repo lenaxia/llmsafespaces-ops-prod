@@ -442,6 +442,23 @@ spec:
       # Secret's values, when present, override it in full. See the
       # private LLMSafeSpacesTunnelsDeploy Brazil package for the real
       # values and how to apply that Secret.
+      #
+      # The one exception: the sidecar's resources. The Secret does not set
+      # them, so the chart default (64Mi limit) applied, and the sidecar
+      # was OOMKilled in a crash loop on 2026-12-26 (5 kills in 5 min)
+      # once a busy session's message re-fetches and SSE streams flowed
+      # through it. This is a NESTED key, deep-merged by Flux/Helm with
+      # the Secret's map and the chart default, so enabled/name/region/
+      # allow/image still come from the Secret (unlike the `{}`
+      # placeholder described above, which replaced the whole map).
+      tunnelsSidecar:
+        resources:
+          requests:
+            cpu: 25m
+            memory: 256Mi
+          limits:
+            cpu: 100m
+            memory: 256Mi
 
     runtimeEnvironments:
       base:
