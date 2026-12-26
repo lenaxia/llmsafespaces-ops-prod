@@ -190,10 +190,6 @@ spec:
         - ports:
             - port: "443"
               protocol: TCP
-      toPorts:
-        - ports:
-            - port: "443"
-              protocol: TCP
 
     # ---- Git hosts ----
     # Cloning + browsing repos during agent tasks.
