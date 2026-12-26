@@ -146,7 +146,17 @@ spec:
     # via `git diff v0.44.74..v0.44.75 --stat -- helm/` -- only
     # Chart.yaml's appVersion line moved, no chart template or
     # values-schema changes.
-    tag: v0.44.75
+    #
+    # Advanced again, 2026-12-26, to v0.44.76: shell allowed by default
+    # on opencode workspaces (#2528) -- the 2.x permission render turned
+    # every floor entry into a substring shell rule, so any command
+    # containing the null device or naming a system path was denied;
+    # the shell plane now opens with a catch-all allow and keeps only
+    # the credential-path tripwires. Also the Playwright CI runner pin
+    # (#2530). Verified via `git diff --name-only v0.44.75 v0.44.76 --
+    # helm/` -- only Chart.yaml's appVersion line moved, no chart
+    # template, CRD, or values-schema changes.
+    tag: v0.44.76
   ignore: |
     /*
     !/helm
