@@ -1,12 +1,14 @@
 ---
 # Cilium is the pod-network CNI + kube-proxy replacement + network
-# policy engine + FQDN egress enforcer. It replaces the default
-# EKS-provided aws-node (VPC CNI) and kube-proxy DaemonSets.
+# policy engine. It replaces the default EKS-provided aws-node (VPC
+# CNI) and kube-proxy DaemonSets.
 #
-# This Kustomization applies ONLY the HelmRelease. Cluster-wide policy
-# resources (CiliumNetworkPolicy / CiliumClusterwideNetworkPolicy) live
-# with the workloads they protect (see
-# kubernetes/apps/llmsafespaces/llmsafespaces/policy/).
+# This Kustomization applies ONLY the HelmRelease. The workspace FQDN
+# egress allowlist (kubernetes/apps/llmsafespaces/llmsafespaces/policy/)
+# was removed on 2026-12-26 at operator request — workspace pods now
+# have unrestricted outbound network access, same as any other pod on
+# the cluster. Cilium itself remains deployed for CNI/kube-proxy
+# replacement regardless of whether any CiliumNetworkPolicy exists.
 #
 # Migration procedure and rollback are in
 # docs/runbooks/cilium-migration.md — this Kustomization assumes the
@@ -35,10 +37,6 @@ spec:
   # ships with spec.suspend=true (see helm-release.yaml) and will stay
   # that way until the migration completes; wait+healthChecks would
   # cause the Kustomization to hang forever during migration prep.
-  #
-  # Downstream Kustomizations (cluster-llmsafespaces-policy) that need
-  # cilium actually running set their own healthChecks against the HR
-  # rather than relying on the Kustomization dependency alone.
   interval: 30m
   timeout: 5m
   retryInterval: 2m
