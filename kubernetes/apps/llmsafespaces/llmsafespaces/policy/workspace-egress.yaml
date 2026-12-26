@@ -156,6 +156,40 @@ spec:
         - matchPattern: "*.ghcr.io"
         - matchName: proxy.golang.org
         - matchName: sum.golang.org
+    # Maven, Gradle, and CPAN (added 2026-12-25, found missing the
+    # same way the Go entries above were): `/etc/mise/config.toml`
+    # officially provisions `maven`, `gradle` and `java` on this
+    # image's base toolchain set (alongside `go`, `node`, `python`),
+    # and CPAN/`cpan` ships as part of the base Debian image's own
+    # Perl install -- all four were confirmed PRESENT and working
+    # toolchains on a live workspace pod, with zero allowlist coverage
+    # for any of their package-fetch endpoints. Confirmed live,
+    # directly: `curl https://repo1.maven.org/`,
+    # `https://plugins.gradle.org/`, `https://services.gradle.org/`,
+    # and `https://cpan.metacpan.org/` all timed out before this
+    # change, and returned a real response after.
+    #
+    #   - repo1.maven.org: Maven Central, the default dependency
+    #     repository for any `pom.xml`-based build.
+    #   - plugins.gradle.org: the Gradle Plugin Portal, resolved for
+    #     any `plugins { id "..." }` block.
+    #   - services.gradle.org: serves Gradle *distribution* downloads
+    #     for the Gradle Wrapper (`./gradlew`) pattern -- this image's
+    #     own `gradle` is already provisioned via mise, but a project
+    #     that ships its own wrapper (the common, documented way to
+    #     run Gradle) will still reach out here.
+    #   - cpan.metacpan.org: the modern `cpanm`/`cpan` client default
+    #     mirror (MetaCPAN's own CPAN mirror, confirmed current via
+    #     the cpanm manual) for any `cpan install Module::Name`.
+    - toFQDNs:
+        - matchName: repo1.maven.org
+        - matchName: plugins.gradle.org
+        - matchName: services.gradle.org
+        - matchName: cpan.metacpan.org
+      toPorts:
+        - ports:
+            - port: "443"
+              protocol: TCP
       toPorts:
         - ports:
             - port: "443"
