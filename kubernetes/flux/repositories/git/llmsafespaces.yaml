@@ -156,7 +156,17 @@ spec:
     # (#2530). Verified via `git diff --name-only v0.44.75 v0.44.76 --
     # helm/` -- only Chart.yaml's appVersion line moved, no chart
     # template, CRD, or values-schema changes.
-    tag: v0.44.76
+    #
+    # Advanced again, 2026-12-26, to v0.44.77: never push an empty-key
+    # credential for IRSA-backed providers (#2534) -- the fix for the
+    # live "Missing auth credential: value" empty-turn failure. The
+    # fix itself lives in agentd (pkg/agent/opencode/client.go), so the
+    # agentdDelivery digest above is what actually ships it; this chart-
+    # tag bump only matters if the chart template itself changed.
+    # Verified via `git diff --name-only v0.44.76 v0.44.77 -- helm/` --
+    # only Chart.yaml's appVersion line moved, no chart template, CRD,
+    # or values-schema changes.
+    tag: v0.44.77
   ignore: |
     /*
     !/helm
