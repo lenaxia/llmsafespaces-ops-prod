@@ -39,6 +39,8 @@ spec:
         memory: 32Mi
     - type: PersistentVolumeClaim
       max:
-        storage: 20Gi
+        # Raised 20Gi -> 100Gi (2026-12-26) so workspace PVCs can be expanded
+        # (gp3 now has allowVolumeExpansion; 091fa3f6 grown to 30Gi).
+        storage: 100Gi
       min:
         storage: 1Gi
