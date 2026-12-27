@@ -22,8 +22,9 @@
 #        lines of processes inside OTHER tenants' workspace pods.
 #   4. Role kubernetes-mcp-platform-read  (llmsafespaces namespace)
 #        narrow: no pods, pods/log, pods/status, deployments, replicasets,
-#        endpoints, PVCs, configmaps (except named), workspaces (except the
-#        granted ones by name). Reasons: k8s-mcp/01-design.md section 4.
+#        endpoints, PVCs, configmaps (except named), workspaces (none: RBAC
+#        cannot follow the owner-user grant label, see the end of that Role).
+#        Reasons: k8s-mcp/01-design.md section 4.
 #
 # Never granted anywhere: secrets; pods/exec, pods/attach, pods/portforward,
 # pods/proxy, services/proxy, nodes/proxy (GET on nodes/proxy reaches the
@@ -406,13 +407,26 @@ rules:
   - apiGroups: [coordination.k8s.io]
     resources: [leases]
     verbs: [get, list, watch]
-  # The granted workspaces' OWN Workspace CRs, by name. Keep identical to the
-  # grant list in grants.yaml.
-  - apiGroups: [llmsafespaces.dev]
-    resources: [workspaces, workspaces/status]
-    resourceNames:
-      - "091fa3f6-e81c-4cbc-93c4-ce2eeb7ef707"
-    verbs: [get]
+  # Workspace CRs (llmsafespaces.dev workspaces, workspaces/status): DELIBERATELY
+  # NOT GRANTED, not even for the owner's own workspaces. This rule was
+  # dropped when the grant moved from a workspace-UUID list to the
+  # llmsafespaces.dev/owner-user label (01-design.md section 4). Why:
+  #   - RBAC cannot follow a label. resourceNames is the only per-object
+  #     scoping, and `list`/`watch` cannot be name-scoped at all. Granting
+  #     list would expose every tenant's CR (spec.owner userID/orgID). So the
+  #     only way to cover "all of the owner's workspaces" is a hand-kept UUID
+  #     list, which is what the owner-user grant replaced.
+  #   - Keeping it for the one old UUID (091fa3f6-...) would leave a rule
+  #     that covers a single workspace out of a set that now changes on its
+  #     own (new workspaces never get it, and a deleted one leaves a dead
+  #     name), and that no longer matches grants.yaml. A half-true rule
+  #     invites the wrong conclusion when debugging.
+  #   - The agent loses little. The owner already sees their own workspaces
+  #     (status, phase, spec) through the platform API and UI, which are
+  #     owner-scoped. Lifecycle problems show up in the llmsafespaces events
+  #     granted above, and the controller's logs are not granted in either
+  #     case.
+  # Fail closed: a forbidden `get workspaces` is the intended answer.
 ---
 apiVersion: rbac.authorization.k8s.io/v1
 kind: RoleBinding

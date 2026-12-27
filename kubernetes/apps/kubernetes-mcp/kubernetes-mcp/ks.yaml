@@ -1,7 +1,8 @@
 ---
 # Read-only Kubernetes MCP (Flux159/mcp-server-kubernetes), reachable ONLY
-# from explicitly granted workspace pods. Design:
-# k8s-mcp/01-design.md (tsk-verdant-sodium-loses).
+# from the granted user's workspace pods (llmsafespaces.dev/owner-user label,
+# app/grants.yaml). Design: k8s-mcp/01-design.md (tsk-verdant-sodium-loses;
+# owner-user grant: tsk-chilled-tornado-restricts).
 #
 # NO targetNamespace here (unlike the other apps in this repo): rbac.yaml
 # creates RoleBindings in several namespaces and targetNamespace would
