@@ -371,7 +371,7 @@ rules:
   - apiGroups: [llmsafespaces.dev]
     resources: [workspaces, workspaces/status]
     resourceNames:
-      - "00000000-0000-0000-0000-000000000000" # REPLACE: owner dev workspace UUID
+      - "091fa3f6-e81c-4cbc-93c4-ce2eeb7ef707"
     verbs: [get]
 ---
 apiVersion: rbac.authorization.k8s.io/v1

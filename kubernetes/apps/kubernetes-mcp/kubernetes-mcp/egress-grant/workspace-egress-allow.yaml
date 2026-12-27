@@ -19,7 +19,7 @@ spec:
       - key: llmsafespaces.dev/workspace
         operator: In
         values:
-          - "00000000-0000-0000-0000-000000000000" # REPLACE: same list as ../app/grants.yaml
+          - "091fa3f6-e81c-4cbc-93c4-ce2eeb7ef707"
   policyTypes: [Egress]
   egress:
     - to:
@@ -49,7 +49,7 @@ spec:
       - key: llmsafespaces.dev/workspace
         operator: In
         values:
-          - "00000000-0000-0000-0000-000000000000" # REPLACE: same list as ../app/grants.yaml
+          - "091fa3f6-e81c-4cbc-93c4-ce2eeb7ef707"
   egress:
     - toEndpoints:
         - matchLabels:
