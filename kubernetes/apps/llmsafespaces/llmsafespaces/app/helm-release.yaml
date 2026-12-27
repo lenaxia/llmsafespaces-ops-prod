@@ -212,6 +212,22 @@ spec:
         # dev.llmsafespaces/agentd.sha256-amd64 = 194e0ae7… confirmed on
         # ghcr.io before pinning.
         image: ghcr.io/lenaxia/llmsafespaces/agentd@sha256:612a903b3d196246740713c4e5184ace01d22eefe37783ba68b731e0a8f14d63
+        #
+        # Updated 2026-12-26 to the real v0.44.77 build -- carries
+        # lenaxia/LLMSafeSpaces#2534: never push an empty-key credential
+        # for IRSA-backed providers (the live "Missing auth credential:
+        # value" / empty-turn failure -- opencode's secrets-apply reload
+        # path PUT an empty-string apiKey to opencode's own /auth
+        # endpoint for amazon-bedrock, bypassing the config-map writer's
+        # existing IsIRSABacked guard, which only covered config.json's
+        # provider map, not this separate auth-store write). The render
+        # lives in agentd (pkg/agent/opencode/client.go's PushCredentials
+        # /setAuth/setAuthV2), so this pin is the one that ships the fix.
+        # Digest from release.yml run 52035327344's "Merge Agentd
+        # Manifest" job; index annotations dev.llmsafespaces/agentd
+        # .sha256-amd64 = 35be5b79… confirmed on ghcr.io before pinning
+        # (both linux/amd64 and linux/arm64 platform manifests present).
+        image: ghcr.io/lenaxia/llmsafespaces/agentd@sha256:15157734653a529b3e236d3411d5d6b60e7cc9f61a235ab247c570492dc49c50
       # Updated 2026-12-23 to the real v0.44.65 build -- carries the
       # BEDROCK_INVOKE_MODEL_IDS dynamic-derivation fix
       # (resolveBedrockInvokeModelIDs in secrets_adapters.go) and the
@@ -262,6 +278,12 @@ spec:
         # with agentd (per-arch dev.llmsafespaces/opencode.sha256-amd64
         # annotation 68a16c6e… is byte-identical to v0.44.75's own).
         image: ghcr.io/lenaxia/llmsafespaces/opencode@sha256:fadf172255367c0a59147990cae0d856edb457b87205960e60820ff41d1c8663
+        #
+        # Updated 2026-12-26 to the real v0.44.77 build, for consistency
+        # with agentd (per-arch dev.llmsafespaces/opencode.sha256-amd64
+        # annotation 68a16c6e… is byte-identical to v0.44.76's own --
+        # opencode's own production source did not change this release).
+        image: ghcr.io/lenaxia/llmsafespaces/opencode@sha256:818a5bc938735d5b90633d1a8d3ccc21a284febc39cc61b851ab3f195087c23b
       # Design 0053 §5.4: controller.piDelivery.image -- a THIRD,
       # independent mandatory pin (never had a baked-in mode, unlike
       # agentd/opencode). Also never set before now.
@@ -303,6 +325,12 @@ spec:
         # with agentd (per-arch dev.llmsafespaces/pi.sha256-amd64
         # annotation 2ca960a5… is byte-identical to v0.44.75's own).
         image: ghcr.io/lenaxia/llmsafespaces/pi@sha256:860a3e4ce1dd6f983a4a02b5c6d3d63fad07abb8a536484d5e2393e6641b97d7
+        #
+        # Updated 2026-12-26 to the real v0.44.77 build, for consistency
+        # with agentd (per-arch dev.llmsafespaces/pi.sha256-amd64
+        # annotation 2ca960a5… is byte-identical to v0.44.76's own --
+        # pi's own production source did not change this release).
+        image: ghcr.io/lenaxia/llmsafespaces/pi@sha256:2f5ba7c9aadf0e48bea21e7ecec9d0f1163c97226bc48612b146d688d35750b3
 
     # Bedrock-via-IRSA (#2444, llmsafespaces-aws-cdk#18's BedrockInvokeRole,
     # deployed live 2026-12-22). region reuses the existing ${AWS_REGION}
