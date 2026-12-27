@@ -460,6 +460,20 @@ spec:
             cpu: 100m
             memory: 256Mi
 
+    # INCIDENT 2026-12-26 (LLMSafeSpaces #2535): board engine pool
+    # deadlock. stampLadderNudgeTx holds a board-pool transaction, then
+    # nudgeOrdinalAnchorTx -> ladderV3Active -> PresenceStore.ChannelState
+    # takes a SECOND connection from the same pool. deliverLadderNudges
+    # fans out one goroutine per nudge, so >=4 concurrent nudges (8
+    # workers cut off by a workspace OOM restart) hold all 4 pool
+    # connections and wait forever for a 5th: every board route then
+    # times out. Restarting the API re-wedges on the next sweep.
+    # `ladderV3: false` is the chart's documented kill switch ("restoring
+    # the v2 graph"); it skips the ChannelState consult entirely. Revert
+    # once the code fix ships.
+    board:
+      ladderV3: false
+
     runtimeEnvironments:
       base:
         image:
