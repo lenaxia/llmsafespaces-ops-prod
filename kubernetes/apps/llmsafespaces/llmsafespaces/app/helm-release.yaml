@@ -480,6 +480,19 @@ spec:
     # once the code fix ships.
     board:
       ladderV3: false
+      # INCIDENT 2026-12-27 (LLMSafeSpaces #2553, fix PR #2554): the
+      # heartbeat-lapse ladder wedge-failed 7+ actively-working board
+      # workers on a CPU/memory-starved pod (2 vCPU, 16 GiB, ~7 workers):
+      # one golangci-lint package took ~12 min, workers posted no board
+      # progress for >90 min, and the lapse (chart default 5400 s) plus
+      # attemptsCap 3 escalated them to failed while their sessions were
+      # still busy (even one inside a declared board_wait on CI).
+      # Temporary mitigation until #2554 (session-activity liveness)
+      # ships: a 4 h lapse and 5 attempts. Genuinely dead claims are
+      # still reclaimed by deadClaimGraceSeconds (unchanged). Revert
+      # both lines when #2554 is deployed.
+      heartbeatLapseSeconds: 14400
+      attemptsCap: 5
 
     # runtimeEnvironments.base: no override — the chart pins the base
     # image to the catalog-seed CalVer (design 0053 D5/S4).
