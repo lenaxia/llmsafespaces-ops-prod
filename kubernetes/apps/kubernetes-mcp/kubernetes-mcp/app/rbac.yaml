@@ -36,6 +36,13 @@
 # validate them). A group that IS served but missing here makes the MCP
 # answer Forbidden -- the fix is one line.
 #
+# Consciously excluded served groups (verify-rbac.sh lists every served group
+# not named in this file): authentication.k8s.io (tokenreviews,
+# selfsubjectreviews) and authorization.k8s.io (subjectaccessreviews,
+# localsubjectaccessreviews, selfsubjectaccessreviews, selfsubjectrulesreviews).
+# These are create-only review APIs with no get/list/watch verbs, so a
+# read-only role has nothing to grant in them.
+#
 # The ServiceAccount is chart-managed (helm-release.yaml serviceAccount block,
 # forceRename: kubernetes-mcp).
 ---
