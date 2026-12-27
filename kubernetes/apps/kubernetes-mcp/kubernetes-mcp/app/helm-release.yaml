@@ -1,0 +1,220 @@
+---
+# yaml-language-server: $schema=https://raw.githubusercontent.com/bjw-s-labs/helm-charts/app-template-5.3.0/charts/other/app-template/values.schema.json
+#
+# kubernetes-mcp (Flux159/mcp-server-kubernetes) -- read-only k8s MCP.
+# Ported from lenaxia/talos-ops-prod
+# kubernetes/apps/utilities/kubernetes-mcp/app/helm-release.yaml, with these
+# deltas (see k8s-mcp/01-design.md section 1):
+#   - namespace kubernetes-mcp (talos: utilities), no talos worker nodeSelector
+#   - MCP_AUTH_TOKEN set (talos runs with no inbound auth because LiteLLM is
+#     its only client; this cluster has no LiteLLM)
+#   - restricted-PSA securityContext; runAsUser 1001 = the image's real
+#     appuser UID (node:24-slim already owns 1000 as `node`; verified from
+#     the v4.2.3 image's /etc/passwd layer)
+#   - readOnlyRootFilesystem + emptyDirs for /tmp (mkdtemp in
+#     src/utils/temp-file.ts) and kubectl's discovery cache
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: &appname kubernetes-mcp
+  namespace: kubernetes-mcp
+spec:
+  interval: 30m
+  chart:
+    spec:
+      chart: app-template
+      version: 5.3.0
+      sourceRef:
+        kind: HelmRepository
+        name: bjw-s
+        namespace: flux-system
+  maxHistory: 3
+  install:
+    remediation:
+      retries: 3
+  upgrade:
+    cleanupOnFail: true
+    remediation:
+      strategy: rollback
+      retries: 3
+  uninstall:
+    keepHistory: false
+  values:
+    configMaps:
+      kubeconfig:
+        data:
+          # kubectl does not use in-cluster SA auth on its own; this points it
+          # at the projected SA token (re-read on every invocation).
+          config: |
+            apiVersion: v1
+            kind: Config
+            clusters:
+              - name: in-cluster
+                cluster:
+                  server: https://kubernetes.default.svc
+                  certificate-authority: /var/run/secrets/kubernetes.io/serviceaccount/ca.crt
+            contexts:
+              - name: in-cluster
+                context:
+                  cluster: in-cluster
+                  user: service-account
+            current-context: in-cluster
+            users:
+              - name: service-account
+                user:
+                  tokenFile: /var/run/secrets/kubernetes.io/serviceaccount/token
+    serviceAccount:
+      kubernetes-mcp:
+        forceRename: kubernetes-mcp
+    defaultPodOptions:
+      # No default automount: the SA token is mounted explicitly below with
+      # expirationSeconds 3600. The automounted default (3607s) is the value
+      # kube-apiserver silently EXTENDS for legacy clients, so a stolen
+      # automounted token would stay valid far longer, and this cluster's API
+      # endpoint is PUBLIC_AND_PRIVATE (llmsafespaces-aws-cdk
+      # lib/cluster-stack.ts:302).
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1001
+        runAsGroup: 1001
+        fsGroup: 1001
+        seccompProfile:
+          type: RuntimeDefault
+    controllers:
+      main:
+        type: deployment
+        replicas: 1
+        strategy: Recreate
+        serviceAccount:
+          identifier: kubernetes-mcp
+        annotations:
+          # Rolls the pod when the kubernetes-mcp-auth Secret rotates. Needs
+          # kubernetes-mcp added to the reloader HelmRelease's namespaces list
+          # (it is scoped to llmsafespaces only today).
+          reloader.stakater.com/auto: "true"
+        containers:
+          main:
+            image:
+              repository: docker.io/flux159/mcp-server-kubernetes
+              # v4.2.3 OCI index, re-verified 2026-12-27 against
+              # registry-1.docker.io (same digest talos pins):
+              #   linux/amd64 sha256:17999e4452f5617c0c58ca64698d2dc06484a2d9f5dc277a08d1e9a9e4cb70d0
+              #   linux/arm64 sha256:3cd1d28b3a2b384de5ed14455c36a82320818db9f775f6bceb5bb2c5fb88b320
+              # Multi-arch, so it schedules on the amd64 and the Graviton node
+              # group alike.
+              tag: v4.2.3@sha256:8b0d664336b8e66941b10760c6eb9e2d1c17df6734f624832d4ef134581e3f3c
+              pullPolicy: IfNotPresent
+            env:
+              ENABLE_UNSAFE_STREAMABLE_HTTP_TRANSPORT: "true"
+              ALLOW_ONLY_READONLY_TOOLS: "true"
+              # Default is already on; pinned explicitly (kubectl_get masks
+              # Secret data). RBAC below grants no secrets anyway.
+              MASK_SECRETS: "true"
+              SPAWN_MAX_BUFFER: "20971520"
+              HOST: 0.0.0.0
+              PORT: "3000"
+              # Exact Host-header match (host AND port). Clients MUST use this
+              # exact URL host:port.
+              DNS_REBINDING_ALLOWED_HOST: kubernetes-mcp.kubernetes-mcp.svc.cluster.local:3000
+              KUBECONFIG: /home/appuser/.kube/config
+              HOME: /home/appuser
+              # Native auth (src/utils/auth.ts): every /mcp request must carry
+              # X-MCP-AUTH: <token>; 401 when absent, 403 when wrong.
+              MCP_AUTH_TOKEN:
+                valueFrom:
+                  secretKeyRef:
+                    name: kubernetes-mcp-auth
+                    key: token
+            securityContext:
+              allowPrivilegeEscalation: false
+              readOnlyRootFilesystem: true
+              capabilities:
+                drop: ["ALL"]
+            resources:
+              requests:
+                cpu: 10m
+                memory: 128Mi
+              limits:
+                memory: 512Mi
+            probes:
+              liveness:
+                enabled: true
+                custom: true
+                spec:
+                  # No /health endpoint; /mcp is POST-only and now
+                  # token-gated. kubelet probes come from the node (host
+                  # entity), which Cilium allows by default.
+                  tcpSocket:
+                    port: 3000
+                  initialDelaySeconds: 15
+                  periodSeconds: 30
+                  failureThreshold: 3
+                  timeoutSeconds: 5
+              readiness:
+                enabled: true
+                custom: true
+                spec:
+                  tcpSocket:
+                    port: 3000
+                  initialDelaySeconds: 5
+                  periodSeconds: 10
+                  failureThreshold: 3
+                  timeoutSeconds: 5
+              startup:
+                enabled: false
+    service:
+      main:
+        primary: true
+        controller: main
+        type: ClusterIP
+        ports:
+          http:
+            port: 3000
+            protocol: TCP
+    persistence:
+      sa-token:
+        enabled: true
+        type: custom
+        volumeSpec:
+          projected:
+            defaultMode: 0444
+            sources:
+              - serviceAccountToken:
+                  path: token
+                  expirationSeconds: 3600
+              - configMap:
+                  name: kube-root-ca.crt
+                  items:
+                    - key: ca.crt
+                      path: ca.crt
+        advancedMounts:
+          main:
+            main:
+              - path: /var/run/secrets/kubernetes.io/serviceaccount
+                readOnly: true
+      kubeconfig:
+        enabled: true
+        type: configMap
+        name: kubernetes-mcp
+        defaultMode: 0444
+        advancedMounts:
+          main:
+            main:
+              - path: /home/appuser/.kube/config
+                subPath: config
+                readOnly: true
+      kube-cache:
+        enabled: true
+        type: emptyDir
+        advancedMounts:
+          main:
+            main:
+              - path: /home/appuser/.kube/cache
+      tmp:
+        enabled: true
+        type: emptyDir
+        advancedMounts:
+          main:
+            main:
+              - path: /tmp

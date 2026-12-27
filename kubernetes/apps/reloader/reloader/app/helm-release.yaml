@@ -54,4 +54,7 @@ spec:
       watchGlobally: false
       namespaces:
         - llmsafespaces
+        # kubernetes-mcp: rolls the MCP pod when its MCP_AUTH_TOKEN
+        # Secret (kubernetes-mcp-auth, ESO-managed) rotates.
+        - kubernetes-mcp
       logLevel: info

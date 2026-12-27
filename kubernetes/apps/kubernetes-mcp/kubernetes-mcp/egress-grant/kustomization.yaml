@@ -1,0 +1,16 @@
+---
+# CONDITIONAL -- do NOT add this directory to any Flux Kustomization while
+# workspace egress is unfiltered (today: llmsafespaces HelmRelease
+# networkPolicy.workspaceEgress.enabled=false and the workspace CNP removed
+# 2026-12-26). An Egress-type policy that selects a pod makes that pod
+# egress-ISOLATED: applied today it would cut the granted workspaces off from
+# the internet (LLM provider, package registries) and allow only the MCP.
+#
+# Enable it in the SAME change that restores an egress filter for workspace
+# pods (chart workspace-egress NetworkPolicy, or a CiliumNetworkPolicy):
+# allow-rules union, so this then adds exactly one destination for exactly
+# the granted pods. Pick the file matching the filter you restore.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - ./workspace-egress-allow.yaml

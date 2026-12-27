@@ -1,0 +1,46 @@
+---
+# THE GRANT. The only ingress allow to the MCP pod: pods in namespace
+# llmsafespaces that are workspace pods (app=llmsafespaces,
+# component=workspace) AND whose llmsafespaces.dev/workspace label is one of
+# the listed Workspace UUIDs.
+#
+# Why a tenant cannot add itself (01-design.md section 2.3):
+#   - the label is stamped by the controller from workspace.Name
+#     (controller/internal/workspace/pod_builder.go:73-79), and the Workspace
+#     name is a server-generated uuid.New() (api/internal/services/workspace/
+#     workspace_service.go:497); tenants never choose it and have no
+#     Kubernetes API credential to relabel a pod (automount=false, the only
+#     projected token has audience "llmsafespace-api");
+#   - this list lives in git (llmsafespaces-ops-prod main) and is applied by
+#     Flux; no platform API writes it.
+#
+# Grant = add a UUID here (and to the Workspace resourceNames in rbac.yaml,
+# and to ../egress-grant if that is enabled). Revoke = remove it; Cilium
+# drops new connections from that identity on the next Flux reconcile.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: allow-granted-workspaces
+  namespace: kubernetes-mcp
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: kubernetes-mcp
+  policyTypes: [Ingress]
+  ingress:
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: llmsafespaces
+          podSelector:
+            matchLabels:
+              app: llmsafespaces
+              component: workspace
+            matchExpressions:
+              - key: llmsafespaces.dev/workspace
+                operator: In
+                values:
+                  - "091fa3f6-e81c-4cbc-93c4-ce2eeb7ef707"
+      ports:
+        - protocol: TCP
+          port: 3000

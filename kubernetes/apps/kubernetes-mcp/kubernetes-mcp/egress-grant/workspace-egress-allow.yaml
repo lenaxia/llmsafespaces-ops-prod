@@ -1,0 +1,61 @@
+---
+# Pairs with the chart's workspace-egress NetworkPolicy (public or allowlist
+# mode), which blocks RFC1918 -- i.e. both the Service ClusterIP and the MCP
+# pod IP. Cilium evaluates egress against the post-DNAT backend pod, so a
+# pod/namespace selector (not an ipBlock for the ClusterIP) is the correct
+# shape (same reasoning as the chart's relay-router rule,
+# helm/templates/workspace-network-policy.yaml:193-214).
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: kubernetes-mcp-granted-egress
+  namespace: llmsafespaces
+spec:
+  podSelector:
+    matchLabels:
+      app: llmsafespaces
+      component: workspace
+    matchExpressions:
+      - key: llmsafespaces.dev/workspace
+        operator: In
+        values:
+          - "091fa3f6-e81c-4cbc-93c4-ce2eeb7ef707"
+  policyTypes: [Egress]
+  egress:
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: kubernetes-mcp
+          podSelector:
+            matchLabels:
+              app.kubernetes.io/name: kubernetes-mcp
+      ports:
+        - protocol: TCP
+          port: 3000
+---
+# Equivalent if the restored filter is a CiliumNetworkPolicy (the FQDN
+# allowlist this repo ran until 2026-12-26). Use ONE of the two documents.
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: kubernetes-mcp-granted-egress
+  namespace: llmsafespaces
+spec:
+  endpointSelector:
+    matchLabels:
+      app: llmsafespaces
+      component: workspace
+    matchExpressions:
+      - key: llmsafespaces.dev/workspace
+        operator: In
+        values:
+          - "091fa3f6-e81c-4cbc-93c4-ce2eeb7ef707"
+  egress:
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: kubernetes-mcp
+            k8s:app.kubernetes.io/name: kubernetes-mcp
+      toPorts:
+        - ports:
+            - port: "3000"
+              protocol: TCP

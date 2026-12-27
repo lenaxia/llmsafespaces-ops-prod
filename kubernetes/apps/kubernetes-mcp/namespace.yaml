@@ -1,0 +1,13 @@
+---
+# Dedicated namespace for the read-only k8s MCP. Deliberately NOT
+# llmsafespaces: that namespace hosts every tenant's workspace pods, and the
+# MCP's network policy must be able to say "default-deny everything, allow
+# only these workspace identities" without touching the chart's policies.
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: kubernetes-mcp
+  labels:
+    pod-security.kubernetes.io/enforce: restricted
+    pod-security.kubernetes.io/audit: restricted
+    pod-security.kubernetes.io/warn: restricted
