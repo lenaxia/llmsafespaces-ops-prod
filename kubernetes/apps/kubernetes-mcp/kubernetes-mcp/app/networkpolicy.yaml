@@ -1,0 +1,42 @@
+---
+# Default-deny INGRESS for everything in kubernetes-mcp. With this alone the
+# server is unreachable from every pod in the cluster (workspaces, platform
+# API/controller, monitoring). grants.yaml is the only allow.
+# kubelet tcpSocket probes originate from the node (Cilium "host" entity),
+# which Cilium admits regardless of ingress policy.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: default-deny-ingress
+  namespace: kubernetes-mcp
+spec:
+  podSelector: {}
+  policyTypes: [Ingress]
+---
+# Egress lock for the MCP pod: it holds a cluster-wide read token and runs a
+# third-party image, so it may talk to the kube-apiserver and DNS only --
+# nothing on the internet, nothing else in the VPC (no exfil path for the SA
+# token even if the image or a tool is subverted).
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: kubernetes-mcp-egress
+  namespace: kubernetes-mcp
+spec:
+  endpointSelector:
+    matchLabels:
+      app.kubernetes.io/name: kubernetes-mcp
+  egress:
+    - toEntities: [kube-apiserver]
+      toPorts:
+        - ports:
+            - port: "443"
+              protocol: TCP
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: kube-system
+            k8s:k8s-app: kube-dns
+      toPorts:
+        - ports:
+            - port: "53"
+              protocol: ANY

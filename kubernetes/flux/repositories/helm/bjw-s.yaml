@@ -1,0 +1,12 @@
+---
+# bjw-s app-template (same source as lenaxia/talos-ops-prod
+# kubernetes/flux/repositories/helm/bjw-s.yaml).
+apiVersion: source.toolkit.fluxcd.io/v1
+kind: HelmRepository
+metadata:
+  name: bjw-s
+  namespace: flux-system
+spec:
+  type: oci
+  interval: 1h
+  url: oci://ghcr.io/bjw-s-labs/helm

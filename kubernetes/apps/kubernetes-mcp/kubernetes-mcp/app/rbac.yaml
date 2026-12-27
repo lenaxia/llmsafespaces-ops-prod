@@ -1,0 +1,383 @@
+---
+# Read-only cluster access for kubernetes-mcp (llmsafespaces EKS cluster).
+#
+# Derived from lenaxia/talos-ops-prod
+# kubernetes/apps/utilities/kubernetes-mcp/app/rbac.yaml (named core resources
+# EXCEPT secrets + every non-core apiGroup, get/list/watch), but split by
+# scope, because this cluster shares the llmsafespaces namespace between the
+# platform and every tenant's workspace pods:
+#
+#   1. kubernetes-mcp-cluster-read  (ClusterRoleBinding)
+#        CLUSTER-SCOPED resources only, each named explicitly. A ClusterRole
+#        bound cluster-wide that named a *namespaced* resource would grant it
+#        in every namespace, llmsafespaces included -- so no "*" here.
+#   2. kubernetes-mcp-namespace-read  (RoleBinding per allowlisted namespace)
+#        named core resources EXCEPT secrets, plus every installed non-core
+#        apiGroup with "*". A RoleBinding confines it to that namespace, so the
+#        wildcard is safe. New namespaces get NOTHING until listed (fail
+#        closed).
+#   3. kubernetes-mcp-namespace-read-nologs  (security namespace)
+#        same as 2 minus pods/log: Falco/falcosidekick logs carry the command
+#        lines of processes inside OTHER tenants' workspace pods.
+#   4. Role kubernetes-mcp-platform-read  (llmsafespaces namespace)
+#        narrow: no pods, pods/log, pods/status, deployments, replicasets,
+#        endpoints, PVCs, configmaps (except named), workspaces (except the
+#        granted ones by name). Reasons: k8s-mcp/01-design.md section 4.
+#
+# Never granted anywhere: secrets; pods/exec, pods/attach, pods/portforward,
+# pods/proxy, services/proxy, nodes/proxy (GET on nodes/proxy reaches the
+# kubelet API), serviceaccounts/token; ciliumidentities and
+# ciliumendpointslices (cluster-scoped, carry every workspace's
+# llmsafespaces.dev/workspace + llmsafespaces.dev/tenant labels);
+# operator.victoriametrics.com vmusers (inline spec.password).
+#
+# apiGroup inventory: how it was derived is in 01-design.md section 1.3.
+# Groups listed that turn out not to be served are harmless (RBAC does not
+# validate them). A group that IS served but missing here makes the MCP
+# answer Forbidden -- the fix is one line.
+#
+# The ServiceAccount is chart-managed (helm-release.yaml serviceAccount block,
+# forceRename: kubernetes-mcp).
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: kubernetes-mcp-cluster-read
+rules:
+  - apiGroups: [""]
+    resources: [nodes, nodes/status, namespaces, namespaces/status, persistentvolumes, componentstatuses]
+    verbs: [get, list, watch]
+  - apiGroups: [storage.k8s.io]
+    resources: [storageclasses, csidrivers, csinodes, volumeattachments, volumeattributesclasses]
+    verbs: [get, list, watch]
+  - apiGroups: [apiextensions.k8s.io]
+    resources: [customresourcedefinitions]
+    verbs: [get, list, watch]
+  - apiGroups: [apiregistration.k8s.io]
+    resources: [apiservices]
+    verbs: [get, list, watch]
+  - apiGroups: [admissionregistration.k8s.io]
+    resources: [validatingwebhookconfigurations, mutatingwebhookconfigurations, validatingadmissionpolicies, validatingadmissionpolicybindings]
+    verbs: [get, list, watch]
+  - apiGroups: [rbac.authorization.k8s.io]
+    resources: [clusterroles, clusterrolebindings]
+    verbs: [get, list, watch]
+  - apiGroups: [scheduling.k8s.io]
+    resources: [priorityclasses]
+    verbs: [get, list, watch]
+  - apiGroups: [node.k8s.io]
+    resources: [runtimeclasses]
+    verbs: [get, list, watch]
+  - apiGroups: [networking.k8s.io]
+    resources: [ingressclasses, ipaddresses, servicecidrs]
+    verbs: [get, list, watch]
+  - apiGroups: [certificates.k8s.io]
+    resources: [certificatesigningrequests]
+    verbs: [get, list, watch]
+  - apiGroups: [flowcontrol.apiserver.k8s.io]
+    resources: [flowschemas, prioritylevelconfigurations]
+    verbs: [get, list, watch]
+  - apiGroups: [resource.k8s.io]
+    resources: [deviceclasses, resourceslices]
+    verbs: [get, list, watch]
+  # Cilium 1.17.6 cluster-scoped CRDs (pkg/k8s/apis/cilium.io/client/crds at
+  # v1.17.6), EXCEPT ciliumidentities and ciliumendpointslices.
+  - apiGroups: [cilium.io]
+    resources:
+      - ciliumnodes
+      - ciliumclusterwidenetworkpolicies
+      - ciliumcidrgroups
+      - ciliumloadbalancerippools
+      - ciliuml2announcementpolicies
+      - ciliumpodippools
+      - ciliumegressgatewaypolicies
+      - ciliumexternalworkloads
+      - ciliumclusterwideenvoyconfigs
+      - ciliumbgpclusterconfigs
+      - ciliumbgppeerconfigs
+      - ciliumbgpadvertisements
+      - ciliumbgpnodeconfigs
+      - ciliumbgpnodeconfigoverrides
+      - ciliumbgppeeringpolicies
+    verbs: [get, list, watch]
+  - apiGroups: [cert-manager.io]
+    resources: [clusterissuers]
+    verbs: [get, list, watch]
+  - apiGroups: [external-secrets.io]
+    resources: [clustersecretstores, clusterexternalsecrets]
+    verbs: [get, list, watch]
+  # AWS Load Balancer Controller v2.8.2 (CDK eks.AlbController).
+  - apiGroups: [elbv2.k8s.aws]
+    resources: [ingressclassparams]
+    verbs: [get, list, watch]
+  # EKS-provided (VPC resource controller / original aws-node install).
+  - apiGroups: [vpcresources.k8s.aws]
+    resources: [cninodes]
+    verbs: [get, list, watch]
+  - apiGroups: [crd.k8s.amazonaws.com]
+    resources: [eniconfigs]
+    verbs: [get, list, watch]
+  # Platform CRDs that are cluster-scoped and carry no tenant data.
+  - apiGroups: [llmsafespaces.dev]
+    resources: [runtimeenvironments, inferencerelays]
+    verbs: [get, list, watch]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: kubernetes-mcp-cluster-read
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: kubernetes-mcp-cluster-read
+subjects:
+  - kind: ServiceAccount
+    name: kubernetes-mcp
+    namespace: kubernetes-mcp
+---
+# Bound ONLY through RoleBindings (below). Never bind this with a
+# ClusterRoleBinding: that would expose llmsafespaces pods/logs/configmaps.
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: kubernetes-mcp-namespace-read
+rules:
+  - apiGroups: [""]
+    resources:
+      - pods
+      - pods/log
+      - pods/status
+      - services
+      - endpoints
+      - events
+      - configmaps
+      - persistentvolumeclaims
+      - replicationcontrollers
+      - limitranges
+      - resourcequotas
+      - serviceaccounts
+    verbs: [get, list, watch]
+  - apiGroups:
+      # built-in
+      - apps
+      - autoscaling
+      - batch
+      - policy
+      - networking.k8s.io
+      - discovery.k8s.io
+      - coordination.k8s.io
+      - events.k8s.io
+      - storage.k8s.io
+      - rbac.authorization.k8s.io
+      - resource.k8s.io
+      # flux (fluxcd-community/flux2 chart 2.19.0 + flux-manifests v2.7.5)
+      - helm.toolkit.fluxcd.io
+      - kustomize.toolkit.fluxcd.io
+      - source.toolkit.fluxcd.io
+      - source.extensions.fluxcd.io
+      - notification.toolkit.fluxcd.io
+      - image.toolkit.fluxcd.io
+      # operators installed by this repo / CDK
+      - cilium.io
+      - cert-manager.io
+      - acme.cert-manager.io
+      - external-secrets.io
+      - generators.external-secrets.io
+      - elbv2.k8s.aws
+      # EKS-provided
+      - vpcresources.k8s.aws
+      - networking.k8s.aws
+      # only served if prometheus-operator CRDs ever get installed (they are
+      # not today: vm-k8s-stack 0.35.3 prometheus-operator-crds.enabled=false)
+      - monitoring.coreos.com
+    resources: ["*"]
+    verbs: [get, list, watch]
+  # VictoriaMetrics operator: everything except vmusers (spec.password).
+  - apiGroups: [operator.victoriametrics.com]
+    resources:
+      - vlogs
+      - vmagents
+      - vmalertmanagerconfigs
+      - vmalertmanagers
+      - vmalerts
+      - vmauths
+      - vmclusters
+      - vmnodescrapes
+      - vmpodscrapes
+      - vmprobes
+      - vmrules
+      - vmscrapeconfigs
+      - vmservicescrapes
+      - vmsingles
+      - vmstaticscrapes
+    verbs: [get, list, watch]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: kubernetes-mcp-namespace-read-nologs
+rules:
+  - apiGroups: [""]
+    resources: [pods, services, endpoints, events, configmaps, persistentvolumeclaims, serviceaccounts]
+    verbs: [get, list, watch]
+  - apiGroups: [apps, batch, policy, networking.k8s.io, discovery.k8s.io, coordination.k8s.io, events.k8s.io, helm.toolkit.fluxcd.io]
+    resources: ["*"]
+    verbs: [get, list, watch]
+---
+# RoleBindings: one per allowlisted namespace. NOT llmsafespaces (Role below)
+# and NOT security (nologs variant below).
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: kubernetes-mcp-read
+  namespace: kube-system
+roleRef: {apiGroup: rbac.authorization.k8s.io, kind: ClusterRole, name: kubernetes-mcp-namespace-read}
+subjects: [{kind: ServiceAccount, name: kubernetes-mcp, namespace: kubernetes-mcp}]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: kubernetes-mcp-read
+  namespace: kube-public
+roleRef: {apiGroup: rbac.authorization.k8s.io, kind: ClusterRole, name: kubernetes-mcp-namespace-read}
+subjects: [{kind: ServiceAccount, name: kubernetes-mcp, namespace: kubernetes-mcp}]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: kubernetes-mcp-read
+  namespace: kube-node-lease
+roleRef: {apiGroup: rbac.authorization.k8s.io, kind: ClusterRole, name: kubernetes-mcp-namespace-read}
+subjects: [{kind: ServiceAccount, name: kubernetes-mcp, namespace: kubernetes-mcp}]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: kubernetes-mcp-read
+  namespace: default
+roleRef: {apiGroup: rbac.authorization.k8s.io, kind: ClusterRole, name: kubernetes-mcp-namespace-read}
+subjects: [{kind: ServiceAccount, name: kubernetes-mcp, namespace: kubernetes-mcp}]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: kubernetes-mcp-read
+  namespace: flux-system
+roleRef: {apiGroup: rbac.authorization.k8s.io, kind: ClusterRole, name: kubernetes-mcp-namespace-read}
+subjects: [{kind: ServiceAccount, name: kubernetes-mcp, namespace: kubernetes-mcp}]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: kubernetes-mcp-read
+  namespace: monitoring
+roleRef: {apiGroup: rbac.authorization.k8s.io, kind: ClusterRole, name: kubernetes-mcp-namespace-read}
+subjects: [{kind: ServiceAccount, name: kubernetes-mcp, namespace: kubernetes-mcp}]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: kubernetes-mcp-read
+  namespace: cert-manager
+roleRef: {apiGroup: rbac.authorization.k8s.io, kind: ClusterRole, name: kubernetes-mcp-namespace-read}
+subjects: [{kind: ServiceAccount, name: kubernetes-mcp, namespace: kubernetes-mcp}]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: kubernetes-mcp-read
+  namespace: external-secrets
+roleRef: {apiGroup: rbac.authorization.k8s.io, kind: ClusterRole, name: kubernetes-mcp-namespace-read}
+subjects: [{kind: ServiceAccount, name: kubernetes-mcp, namespace: kubernetes-mcp}]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: kubernetes-mcp-read
+  namespace: reloader
+roleRef: {apiGroup: rbac.authorization.k8s.io, kind: ClusterRole, name: kubernetes-mcp-namespace-read}
+subjects: [{kind: ServiceAccount, name: kubernetes-mcp, namespace: kubernetes-mcp}]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: kubernetes-mcp-read
+  namespace: gvisor-system
+roleRef: {apiGroup: rbac.authorization.k8s.io, kind: ClusterRole, name: kubernetes-mcp-namespace-read}
+subjects: [{kind: ServiceAccount, name: kubernetes-mcp, namespace: kubernetes-mcp}]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: kubernetes-mcp-read
+  namespace: kubernetes-mcp
+roleRef: {apiGroup: rbac.authorization.k8s.io, kind: ClusterRole, name: kubernetes-mcp-namespace-read}
+subjects: [{kind: ServiceAccount, name: kubernetes-mcp, namespace: kubernetes-mcp}]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: kubernetes-mcp-read
+  namespace: security
+roleRef: {apiGroup: rbac.authorization.k8s.io, kind: ClusterRole, name: kubernetes-mcp-namespace-read-nologs}
+subjects: [{kind: ServiceAccount, name: kubernetes-mcp, namespace: kubernetes-mcp}]
+---
+# llmsafespaces: platform AND tenant workspaces share this namespace, so only
+# objects that carry no tenant content or platform credentials.
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: kubernetes-mcp-platform-read
+  namespace: llmsafespaces
+rules:
+  - apiGroups: [""]
+    resources: [services, events]
+    verbs: [get, list, watch]
+  - apiGroups: [events.k8s.io]
+    resources: [events]
+    verbs: [get, list, watch]
+  # Named, known-safe platform ConfigMaps only (get by name; no list).
+  # NOT relay-router-peers (per-relay X-Relay-Token values,
+  # controller/internal/relay/router_configmap.go).
+  - apiGroups: [""]
+    resources: [configmaps]
+    resourceNames:
+      - llmsafespaces-api-config
+      - llmsafespaces-free-models
+      - llmsafespaces-agentd-pins
+      - llmsafespaces-opencode-pins
+      - llmsafespaces-pi-pins
+    verbs: [get]
+  - apiGroups: [helm.toolkit.fluxcd.io]
+    resources: [helmreleases]
+    verbs: [get, list, watch]
+  - apiGroups: [external-secrets.io]
+    resources: [externalsecrets]
+    verbs: [get, list, watch]
+  - apiGroups: [networking.k8s.io]
+    resources: [networkpolicies]
+    verbs: [get, list, watch]
+  - apiGroups: [cilium.io]
+    resources: [ciliumnetworkpolicies]
+    verbs: [get, list, watch]
+  - apiGroups: [policy]
+    resources: [poddisruptionbudgets]
+    verbs: [get, list, watch]
+  - apiGroups: [coordination.k8s.io]
+    resources: [leases]
+    verbs: [get, list, watch]
+  # The granted workspaces' OWN Workspace CRs, by name. Keep identical to the
+  # grant list in grants.yaml.
+  - apiGroups: [llmsafespaces.dev]
+    resources: [workspaces, workspaces/status]
+    resourceNames:
+      - "00000000-0000-0000-0000-000000000000" # REPLACE: owner dev workspace UUID
+    verbs: [get]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: kubernetes-mcp-platform-read
+  namespace: llmsafespaces
+roleRef: {apiGroup: rbac.authorization.k8s.io, kind: Role, name: kubernetes-mcp-platform-read}
+subjects: [{kind: ServiceAccount, name: kubernetes-mcp, namespace: kubernetes-mcp}]
