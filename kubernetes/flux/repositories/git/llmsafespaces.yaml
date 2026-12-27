@@ -166,7 +166,17 @@ spec:
     # Verified via `git diff --name-only v0.44.76 v0.44.77 -- helm/` --
     # only Chart.yaml's appVersion line moved, no chart template, CRD,
     # or values-schema changes.
-    tag: v0.44.77
+    #
+    # Advanced again, 2026-12-27, to v0.44.78: board-pool deadlock fix
+    # (#2535/#2537), new workspaces default to arm64 (#2538), agentd
+    # runtime credential-gate hardening (#2533). `git diff --name-only
+    # v0.44.77 v0.44.78 -- helm/` lists Chart.yaml (appVersion 0.44.78,
+    # chart version 0.12.46) AND helm/crds/workspace.yaml
+    # (spec.architecture default amd64 -> arm64). helm upgrade does not
+    # move crds/ (#2092); the live Workspace CRD was verified to match
+    # v0.44.78's file (kubectl diff empty) -- it was applied out of band
+    # on 2026-12-27 ~03:45Z. No template or values-schema changes.
+    tag: v0.44.78
   ignore: |
     /*
     !/helm
