@@ -176,7 +176,22 @@ spec:
     # move crds/ (#2092); the live Workspace CRD was verified to match
     # v0.44.78's file (kubectl diff empty) -- it was applied out of band
     # on 2026-12-27 ~03:45Z. No template or values-schema changes.
-    tag: v0.44.78
+    #
+    # Advanced again, 2026-12-27, to v0.44.79: MCP auto-apply owner-scope
+    # security fix (#2562; one-shot startup scope audit), workspace pods
+    # labelled llmsafespaces.dev/owner-user (#2551), board wedge veto on
+    # session activity (#2554), S8/S7 settings (#2546/#2570), turn-outcome
+    # taxonomy (#2558), harness enablement admin UI/MCP (#2561), and
+    # abort/title/Bedrock-ID/credential fixes. `git diff --name-only
+    # v0.44.78 v0.44.79 -- helm/ deploy/flux/crds/` lists Chart.yaml
+    # (appVersion 0.44.79, chart version 0.12.47), migration 000070, and
+    # templates api-deployment/configmap-api/controller-deployment/
+    # prometheus-rules + values.yaml (#2546 chart-default changes, #2561
+    # alert). No CRD change (deploy/flux/crds untouched). `helm template`
+    # of v0.44.78 vs v0.44.79 with this HelmRelease's values differs only
+    # in image tags, migration 000070 and one comment -- #2546's new
+    # defaults do not change what these values render.
+    tag: v0.44.79
   # deploy/flux/crds is the CRD mirror applied by the
   # cluster-llmsafespaces-crds Kustomization (#2092).
   ignore: |
