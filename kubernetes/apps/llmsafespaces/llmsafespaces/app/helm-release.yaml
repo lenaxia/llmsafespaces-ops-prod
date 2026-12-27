@@ -53,11 +53,9 @@ spec:
     api:
       replicaCount: 1
       image:
-        # Image refs come from the cluster-config ConfigMap (CDK-managed
-        # via llmsafespaces:imageRefs context). Format: ghcr.io/...:tag
-        # We split into repo+tag for the chart's image template.
-        repository: ${IMAGE_REPO_API}
-        tag: ${IMAGE_TAG_API}
+        # No repository/tag here: the chart pins the image to its own
+        # appVersion, so the GitRepository ref (kubernetes/flux/
+        # repositories/git/llmsafespaces.yaml) is the single version knob.
         pullPolicy: IfNotPresent
       # Enabled 2026-12-23 per docs/runbooks/authority-flip.md (design
       # 0055, Epic 69 close-out). Root cause of a live user report:
@@ -109,8 +107,7 @@ spec:
     controller:
       replicaCount: 1
       image:
-        repository: ${IMAGE_REPO_CONTROLLER}
-        tag: ${IMAGE_TAG_CONTROLLER}
+        # Version from the chart's appVersion (see api.image above).
         pullPolicy: IfNotPresent
       inferenceRelay:
         enabled: false
@@ -361,26 +358,11 @@ spec:
     frontend:
       enabled: true
       image:
-        # Image ref comes from the cluster-config ConfigMap (CDK-managed
-        # via llmsafespaces:imageRefs context), same mechanism as
-        # api/controller above.
-        #
-        # REVERTED 2026-12-23: this was temporarily pinned to a
-        # hand-built ECR image (frontend-tunnels-api-proxy-fix-v2)
-        # because the normal ghcr.io push was denied for that session's
-        # GitHub App installation. #2462 (the Tunnels /api/ proxy fix
-        # this override existed to carry) merged on 2026-12-22 and has
-        # shipped in every real ghcr.io/lenaxia/llmsafespaces/frontend
-        # release since (confirmed directly: the real v0.44.71 tag's
-        # history contains #2462's merge commit via `git merge-base
-        # --is-ancestor`). Leaving this override in place was silently
-        # blocking every frontend fix released since 2026-12-22
-        # (including two genuine user-impacting fixes from this
-        # session: the 5.6-model-only allowlist and a pod-boot-timing
-        # race that surfaced live as "Missing auth credential" on a
-        # user's real workspace) from ever reaching the live cluster.
-        repository: ${IMAGE_REPO_FRONTEND}
-        tag: ${IMAGE_TAG_FRONTEND}
+        # Version from the chart's appVersion (see api.image above).
+        # History: this was once pinned to a hand-built ECR image
+        # (2026-12-23) and silently blocked every frontend fix until the
+        # override was removed — another reason the chart ref is now the
+        # only version source.
         pullPolicy: IfNotPresent
       ingress:
         # DELIBERATELY DISABLED -- do not re-enable without the
@@ -499,11 +481,8 @@ spec:
     board:
       ladderV3: false
 
-    runtimeEnvironments:
-      base:
-        image:
-          repository: ${IMAGE_REPO_BASE}
-          tag: ${IMAGE_TAG_BASE}
+    # runtimeEnvironments.base: no override — the chart pins the base
+    # image to the catalog-seed CalVer (design 0053 D5/S4).
 
     mcp:
       enabled: false
