@@ -58,6 +58,7 @@ From `cluster-config` (created by CDK PlatformStack):
 - `VALKEY_HOST`
 - `ACM_CERT_ARN`
 - `EXTERNAL_SECRETS_ROLE_ARN`
+- `BEDROCK_INVOKE_ROLE_ARN`
 - `JWT_SECRET_ARN`, `MASTER_SECRET_ARN`, `INTERNAL_TOKEN_ARN`, `INFERENCE_RELAY_SECRET_ARN`
 - `IMAGE_REPO_API`, `IMAGE_TAG_API` (and same for controller/frontend/base)
 
