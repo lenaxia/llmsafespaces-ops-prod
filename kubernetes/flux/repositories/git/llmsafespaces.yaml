@@ -177,6 +177,9 @@ spec:
     # v0.44.78's file (kubectl diff empty) -- it was applied out of band
     # on 2026-12-27 ~03:45Z. No template or values-schema changes.
     tag: v0.44.78
+  # deploy/flux/crds is the CRD mirror applied by the
+  # cluster-llmsafespaces-crds Kustomization (#2092).
   ignore: |
     /*
     !/helm
+    !/deploy/flux/crds

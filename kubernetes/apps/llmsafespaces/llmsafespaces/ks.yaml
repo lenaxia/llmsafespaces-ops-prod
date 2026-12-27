@@ -1,4 +1,35 @@
 ---
+# Stage 0: the platform CRDs (lenaxia/LLMSafeSpaces#2092,
+# docs/release-bump-checklist.md section 6). `helm upgrade` never applies the
+# chart's crds/, so without this every CRD schema change needed a manual
+# `kubectl apply`. This applies deploy/flux/crds/ (repolint keeps it
+# byte-identical to helm/crds/) from the `llmsafespaces` GitRepository,
+# i.e. the same pinned release tag the HelmRelease's chart comes from, and
+# cluster-llmsafespaces waits on it.
+#
+# Safety: deleting a CRD deletes every object of that kind (every
+# Workspace). So prune is off AND deletionPolicy is Orphan: neither
+# removing a manifest nor deleting this Kustomization ever deletes a CRD.
+# The existing CRDs were adopted in place (server-side apply takes over
+# the fields previously owned by kubectl-client-side-apply / helm); no
+# delete or recreate.
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: cluster-llmsafespaces-crds
+  namespace: flux-system
+spec:
+  path: ./deploy/flux/crds
+  prune: false
+  deletionPolicy: Orphan
+  sourceRef:
+    kind: GitRepository
+    name: llmsafespaces
+  wait: true
+  interval: 30m
+  retryInterval: 1m
+  timeout: 5m
+---
 # Stage 1: Materialize the ExternalSecret. The chart's pre-install hook
 # would race a fresh-generated K8s Secret otherwise, so this lands
 # first and HelmRelease waits on it.
@@ -44,6 +75,7 @@ spec:
     labels:
       app.kubernetes.io/name: llmsafespaces
   dependsOn:
+    - name: cluster-llmsafespaces-crds
     - name: llmsafespaces-credentials-externalsecret
     - name: cluster-cert-manager
   path: ./kubernetes/apps/llmsafespaces/llmsafespaces/app
