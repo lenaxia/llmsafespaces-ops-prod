@@ -28,7 +28,9 @@ spec:
         memory: 256Mi
         ephemeral-storage: 1Gi
       max:
-        cpu: 2000m
+        # Raised 2 -> 8 CPU (2026-12-26): r7g/r6g.2xlarge nodes have 8 vCPU. A workspace
+        # with a 1 CPU request gets a 4 CPU limit (4x burst), which the 2-CPU cap rejected.
+        cpu: "8"
         # Raised 4Gi -> 16Gi (2026-12-26): workspaces now run 4Gi request / 16Gi limit
         # on r7g.2xlarge (64 GiB) Graviton nodes. A 4Gi cap made the controller's pod
         # create fail with "maximum memory usage per Container is 4Gi".
