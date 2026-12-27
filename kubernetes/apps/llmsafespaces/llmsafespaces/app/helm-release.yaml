@@ -211,7 +211,6 @@ spec:
         # 51918591703's merge-agentd values block; index annotations
         # dev.llmsafespaces/agentd.sha256-amd64 = 194e0ae7… confirmed on
         # ghcr.io before pinning.
-        image: ghcr.io/lenaxia/llmsafespaces/agentd@sha256:612a903b3d196246740713c4e5184ace01d22eefe37783ba68b731e0a8f14d63
         #
         # Updated 2026-12-26 to the real v0.44.77 build -- carries
         # lenaxia/LLMSafeSpaces#2534: never push an empty-key credential
@@ -277,7 +276,6 @@ spec:
         # Updated 2026-12-26 to the real v0.44.76 build, for consistency
         # with agentd (per-arch dev.llmsafespaces/opencode.sha256-amd64
         # annotation 68a16c6e… is byte-identical to v0.44.75's own).
-        image: ghcr.io/lenaxia/llmsafespaces/opencode@sha256:fadf172255367c0a59147990cae0d856edb457b87205960e60820ff41d1c8663
         #
         # Updated 2026-12-26 to the real v0.44.77 build, for consistency
         # with agentd (per-arch dev.llmsafespaces/opencode.sha256-amd64
@@ -324,7 +322,6 @@ spec:
         # Updated 2026-12-26 to the real v0.44.76 build, for consistency
         # with agentd (per-arch dev.llmsafespaces/pi.sha256-amd64
         # annotation 2ca960a5… is byte-identical to v0.44.75's own).
-        image: ghcr.io/lenaxia/llmsafespaces/pi@sha256:860a3e4ce1dd6f983a4a02b5c6d3d63fad07abb8a536484d5e2393e6641b97d7
         #
         # Updated 2026-12-26 to the real v0.44.77 build, for consistency
         # with agentd (per-arch dev.llmsafespaces/pi.sha256-amd64
