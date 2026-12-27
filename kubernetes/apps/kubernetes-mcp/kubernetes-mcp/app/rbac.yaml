@@ -12,9 +12,10 @@
 #        bound cluster-wide that named a *namespaced* resource would grant it
 #        in every namespace, llmsafespaces included -- so no "*" here.
 #   2. kubernetes-mcp-namespace-read  (RoleBinding per allowlisted namespace)
-#        named core resources EXCEPT secrets, plus every installed non-core
-#        apiGroup with "*". A RoleBinding confines it to that namespace, so the
-#        wildcard is safe. New namespaces get NOTHING until listed (fail
+#        named core resources EXCEPT secrets, plus installed non-core
+#        apiGroups with "*" -- except cilium.io and
+#        operator.victoriametrics.com, which are explicit lists. A RoleBinding
+#        confines it to that namespace. New namespaces get NOTHING until listed (fail
 #        closed).
 #   3. kubernetes-mcp-namespace-read-nologs  (security namespace)
 #        same as 2 minus pods/log: Falco/falcosidekick logs carry the command
@@ -184,8 +185,7 @@ rules:
       - source.extensions.fluxcd.io
       - notification.toolkit.fluxcd.io
       - image.toolkit.fluxcd.io
-      # operators installed by this repo / CDK
-      - cilium.io
+      # operators installed by this repo / CDK (cilium.io: explicit rule below)
       - cert-manager.io
       - acme.cert-manager.io
       - external-secrets.io
@@ -198,6 +198,39 @@ rules:
       # not today: vm-k8s-stack 0.35.3 prometheus-operator-crds.enabled=false)
       - monitoring.coreos.com
     resources: ["*"]
+    verbs: [get, list, watch]
+  # Cilium 1.17.6: explicit kinds, no "*" (a wildcard would silently pick up
+  # any namespaced kind a future Cilium bump adds). Kind list and scopes from
+  # pkg/k8s/apis/cilium.io/client/crds/{v2,v2alpha1} at v1.17.6. Through a
+  # RoleBinding only NAMESPACED kinds can be granted; there are five.
+  # INCLUDED:
+  #   ciliumnetworkpolicies       - drop/allow debugging, incl. the MCP's own
+  #                                 egress lock (01-design.md 7.3).
+  #   ciliumendpoints             - per-pod policy state, identity, IPs; status
+  #                                 holds only the pod's OWN labels (1.17.6
+  #                                 GetCiliumEndpointStatus has no peer
+  #                                 identities), and no tenant pods run in
+  #                                 these namespaces.
+  #   ciliumnodeconfigs           - per-node agent config overrides (kube-system);
+  #                                 same data class as the already-readable
+  #                                 cilium-config ConfigMap.
+  # EXCLUDED:
+  #   ciliumenvoyconfigs          - can embed Envoy TLS Secret resources
+  #                                 (private keys) inline; envoyConfig and
+  #                                 ingressController are disabled here.
+  #   ciliumlocalredirectpolicies - localRedirectPolicy is disabled (chart
+  #                                 default false), so no debugging value;
+  #                                 add it if the feature is ever enabled.
+  #   cluster-scoped kinds (ciliumnodes, ciliumclusterwide*, ciliumegressgateway-
+  #   policies, ciliumbgp*, ciliumcidrgroups, ciliumloadbalancerippools,
+  #   ciliuml2announcementpolicies, ciliumpodippools, ciliumexternalworkloads)
+  #                               - not grantable via RoleBinding; the ones
+  #                                 needed are in kubernetes-mcp-cluster-read.
+  #   ciliumidentities, ciliumendpointslices
+  #                               - cluster-scoped AND enumerate every tenant's
+  #                                 workspace/tenant labels (01-design.md 4).
+  - apiGroups: [cilium.io]
+    resources: [ciliumnetworkpolicies, ciliumendpoints, ciliumnodeconfigs]
     verbs: [get, list, watch]
   # VictoriaMetrics operator: everything except vmusers (spec.password).
   - apiGroups: [operator.victoriametrics.com]
