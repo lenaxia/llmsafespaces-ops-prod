@@ -191,7 +191,19 @@ spec:
     # of v0.44.78 vs v0.44.79 with this HelmRelease's values differs only
     # in image tags, migration 000070 and one comment -- #2546's new
     # defaults do not change what these values render.
-    tag: v0.44.79
+    #
+    # Advanced again, 2026-12-28, to v0.44.80: P0 automation
+    # workspace-target ownership authz (#2650), workflow-run owner scope
+    # (#2649), sidecar legacy-PVC repair narrowed to a state-file
+    # allowlist (#2620/#2672), event-wait lease hold (#2611), board
+    # claim-cap census counts live claims only (#2636), memory sizing and
+    # the build cache on PVC (#2548/#2598), policy refusals (#2609), image
+    # factory S3b/S4 (#2603/#2617) and settings S2/S3/S5/S6. `git diff
+    # --name-only v0.44.79 v0.44.80 -- helm/ deploy/flux/crds/` lists
+    # Chart.yaml (appVersion 0.44.80, chart version 0.12.48), migrations
+    # 000071/000072, templates api-deployment/configmap-api/
+    # controller-deployment/rbac and values.yaml. No CRD change.
+    tag: v0.44.80
   # deploy/flux/crds is the CRD mirror applied by the
   # cluster-llmsafespaces-crds Kustomization (#2092).
   ignore: |
