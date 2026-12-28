@@ -259,8 +259,17 @@ spec:
       # control socket). uploadStaging left at chart defaults.
       # Rollback: set back to false; recreated pods converge to the
       # single-container spec.
+      # ROLLED BACK 2026-12-27 (same day): the canary (e845e1d1) came up
+      # in sidecar mode with the session-state authority DISABLED --
+      # agentd (uid 2000) could not write /platform/seq-cursor on the
+      # pre-existing PVC (platform/ was created uid 1000 in
+      # single-container mode; init-fs --platform-subpath=only only
+      # MkdirAll's, it never re-owns a legacy dir), then the fallback
+      # mkdir /tmp hit the sidecar's read-only rootfs. statusz flagged it
+      # as the #2164 chat-blocker class. Every PVC on this cluster is
+      # legacy, so the flip stays off until init-fs migrates platform/.
       agentdSidecar:
-        enabled: true
+        enabled: false
       # Updated 2026-12-23 to the real v0.44.65 build -- carries the
       # BEDROCK_INVOKE_MODEL_IDS dynamic-derivation fix
       # (resolveBedrockInvokeModelIDs in secrets_adapters.go) and the
