@@ -243,7 +243,22 @@ spec:
         # 3f122ccd…, -arm64 = 1bbac1c4…, confirmed on ghcr.io before
         # pinning (linux/amd64 + linux/arm64 platform manifests present;
         # tag 0.44.79 resolves to this digest).
-        image: ghcr.io/lenaxia/llmsafespaces/agentd@sha256:03c11b55629fc6b5fb48df78603b913e97434f6543a2a8ed27004a7dbf381ed6
+        #
+        # Updated 2026-12-28 to the real v0.44.80 build -- carries the
+        # agentd changes since v0.44.79 (lenaxia/LLMSafeSpaces):
+        # #2620/#2672 (legacy single-container PVC repair after the
+        # sidecar flip, narrowed to an explicit state-file allowlist; the
+        # credential plane is never touched), #2563 (durable pending
+        # input across restarts), #2609 (provider policy refusals never
+        # auto-resumed), #2559 (server-authoritative interrupt), #2611
+        # (event-wait lease hold), #2598 (Go build cache on the PVC),
+        # #2573 (page-cache-aware memory guard).
+        # Digest from release.yml run 52390516771's "Merge Agentd Manifest"
+        # job; index annotations dev.llmsafespaces/agentd.sha256-amd64 =
+        # e14272d2…, -arm64 = 2dafb688…, confirmed on ghcr.io before
+        # pinning (linux/amd64 + linux/arm64 platform manifests present;
+        # tag 0.44.80 resolves to this digest).
+        image: ghcr.io/lenaxia/llmsafespaces/agentd@sha256:b959ac7742c4e5dada04ce76b87225878eb9edfa0e98157792416e11caa75f4f
       # Design 0051 migration step 3 (docs/runbooks/sidecar-flip.md):
       # run agentd as a native sidecar (uid 2000) instead of the
       # single-container --supervise mode this cluster has run since
@@ -335,7 +350,12 @@ spec:
         # v0.44.76-.78; runtimes/opencode unchanged since v0.44.74). Digest
         # from release.yml run 52128203395's "Merge Opencode Manifest" job,
         # confirmed on ghcr.io.
-        image: ghcr.io/lenaxia/llmsafespaces/opencode@sha256:d7cf0473a78fb46ae950c15fcf39a6757dda83da4f97c1368903fe52b59cf952
+        # Updated 2026-12-28 to the real v0.44.80 build, for consistency
+        # with agentd. Binary content unchanged: dev.llmsafespaces/opencode
+        # .sha256-amd64 = 68a16c6e…, -arm64 = 4b96d3cd… (same as
+        # v0.44.76-.79). Digest from release.yml run 52390516771's "Merge
+        # Opencode Manifest" job, confirmed on ghcr.io.
+        image: ghcr.io/lenaxia/llmsafespaces/opencode@sha256:c3f49dd58417524972a525666e1c872f8c6bfcbe49f876dbac7e27b14b305aec
       # Design 0053 §5.4: controller.piDelivery.image -- a THIRD,
       # independent mandatory pin (never had a baked-in mode, unlike
       # agentd/opencode). Also never set before now.
@@ -392,7 +412,12 @@ spec:
         # v0.44.76-.78; runtimes/pi unchanged since v0.44.74). Digest from
         # release.yml run 52128203395's "Merge Pi Manifest" job, confirmed
         # on ghcr.io.
-        image: ghcr.io/lenaxia/llmsafespaces/pi@sha256:5e9f9468d4f8dae77c13e1709aa6855be65ea3418e597b603ec16590829ee5a0
+        # Updated 2026-12-28 to the real v0.44.80 build, for consistency
+        # with agentd. Binary content unchanged: dev.llmsafespaces/pi
+        # .sha256-amd64 = 2ca960a5…, -arm64 = c550b2b9… (same as
+        # v0.44.76-.79). Digest from release.yml run 52390516771's "Merge
+        # Pi Manifest" job, confirmed on ghcr.io.
+        image: ghcr.io/lenaxia/llmsafespaces/pi@sha256:bd82afc8c4361ed28473676baf3f9ec7c982677ee67af263d6eca9dbe1958b95
 
     # Bedrock-via-IRSA (#2444, llmsafespaces-aws-cdk#18's BedrockInvokeRole,
     # deployed live 2026-12-22). region reuses the existing ${AWS_REGION}
@@ -556,8 +581,10 @@ spec:
       # owner e8116c27's cap of 8, so workspace aacdc929 got no board
       # claims (every ready story read concurrency_limit). 11 = 8 + those
       # 3 rows, restoring the intended 8 live claims.
-      # TEMPORARY: revert to 8 when LLMSafeSpaces#2636 is deployed
-      userClaimCap: 11
+      # REVERTED 2026-12-28 to 8 with the v0.44.80 bump, which ships
+      # LLMSafeSpaces#2636 (the census counts live claims only, so
+      # pending_input parks no longer count against the cap).
+      userClaimCap: 8
 
     # runtimeEnvironments.base: no override — the chart pins the base
     # image to the catalog-seed CalVer (design 0053 D5/S4).
