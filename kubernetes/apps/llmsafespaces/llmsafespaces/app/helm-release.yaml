@@ -549,6 +549,15 @@ spec:
       # both lines when #2554 is deployed.
       heartbeatLapseSeconds: 14400
       attemptsCap: 5
+      # INCIDENT 2026-12-28 (LLMSafeSpaces#2636): the per-user claim cap
+      # census counts every in_progress row, including pending_input
+      # parks the reconciler never reclaims. 3 frozen pending_input
+      # stuck_turn rows on workspace 091fa3f6 are miscounted against
+      # owner e8116c27's cap of 8, so workspace aacdc929 got no board
+      # claims (every ready story read concurrency_limit). 11 = 8 + those
+      # 3 rows, restoring the intended 8 live claims.
+      # TEMPORARY: revert to 8 when LLMSafeSpaces#2636 is deployed
+      userClaimCap: 11
 
     # runtimeEnvironments.base: no override — the chart pins the base
     # image to the catalog-seed CalVer (design 0053 D5/S4).
