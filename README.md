@@ -60,10 +60,22 @@ From `cluster-config` (created by CDK PlatformStack):
 - `EXTERNAL_SECRETS_ROLE_ARN`
 - `JWT_SECRET_ARN`, `MASTER_SECRET_ARN`, `INTERNAL_TOKEN_ARN`, `INFERENCE_RELAY_SECRET_ARN`
 - `IMAGE_REPO_API`, `IMAGE_TAG_API` (and same for controller/frontend/base)
+- `IMAGE_FACTORY_API_ROLE_ARN`, `IMAGE_FACTORY_PROJECT_NAME`,
+  `IMAGE_FACTORY_ECR_REPO_URI`, `IMAGE_FACTORY_CONTEXT_BUCKET`,
+  `IMAGE_FACTORY_LOG_GROUP` (only when the CDK context
+  `llmsafespaces:imageFactoryEnabled` is true; consumed by the HelmRelease's
+  `imageFactory` / `serviceAccount.api` / `webhooks` values)
 
 This means the same git repo deploys against any environment without
 modification — all environment-specific values come from CDK outputs
 materialized into the cluster-config ConfigMap.
+
+Flux substitutes an unknown `${VAR}` with an empty string, silently.
+`scripts/render-check.sh <cluster-config.yaml> [<chart-dir>]` runs the same
+`kustomize build` + `flux envsubst --strict` offline against a ConfigMap
+(the live one from `kubectl -n flux-system get cm cluster-config -o yaml`,
+or `scripts/testdata/cluster-config.fixture.yaml`) and fails on any
+unset variable or empty `IMAGE_FACTORY_*` key.
 
 ## Secrets
 
