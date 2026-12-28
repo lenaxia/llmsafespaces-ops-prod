@@ -244,6 +244,23 @@ spec:
         # pinning (linux/amd64 + linux/arm64 platform manifests present;
         # tag 0.44.79 resolves to this digest).
         image: ghcr.io/lenaxia/llmsafespaces/agentd@sha256:03c11b55629fc6b5fb48df78603b913e97434f6543a2a8ed27004a7dbf381ed6
+      # Design 0051 migration step 3 (docs/runbooks/sidecar-flip.md):
+      # run agentd as a native sidecar (uid 2000) instead of the
+      # single-container --supervise mode this cluster has run since
+      # first deploy (the chart default is false and this was never
+      # set). Puts the control plane (secrets, admin token) in its own
+      # container, and is required for the pi harness: the controller
+      # refuses pi workspaces without it (harness_delivery.go
+      # validateWorkspaceHarness). Preconditions checked 2026-12-27:
+      # agentdDelivery.image pinned above (the chart fails the render
+      # otherwise), EKS 1.35 (native sidecars), and the runbook's #1455
+      # script-node blocker is superseded at v0.44.79 by #1878 (script
+      # nodes forward to the workspace-container supervisor over the
+      # control socket). uploadStaging left at chart defaults.
+      # Rollback: set back to false; recreated pods converge to the
+      # single-container spec.
+      agentdSidecar:
+        enabled: true
       # Updated 2026-12-23 to the real v0.44.65 build -- carries the
       # BEDROCK_INVOKE_MODEL_IDS dynamic-derivation fix
       # (resolveBedrockInvokeModelIDs in secrets_adapters.go) and the
