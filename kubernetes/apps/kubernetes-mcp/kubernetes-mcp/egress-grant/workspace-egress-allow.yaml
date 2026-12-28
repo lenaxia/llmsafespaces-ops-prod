@@ -5,6 +5,10 @@
 # pod/namespace selector (not an ipBlock for the ClusterIP) is the correct
 # shape (same reasoning as the chart's relay-router rule,
 # helm/templates/workspace-network-policy.yaml:193-214).
+#
+# Selects the same pods as ../app/grants.yaml: workspace pods whose
+# controller-stamped llmsafespaces.dev/owner-user label is the owner's user
+# ID (every workspace of that user). Keep the two selectors identical.
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:
@@ -15,11 +19,7 @@ spec:
     matchLabels:
       app: llmsafespaces
       component: workspace
-    matchExpressions:
-      - key: llmsafespaces.dev/workspace
-        operator: In
-        values:
-          - "091fa3f6-e81c-4cbc-93c4-ce2eeb7ef707"
+      llmsafespaces.dev/owner-user: "e8116c27-ae14-4d88-a1d8-f34418394ff8"
   policyTypes: [Egress]
   egress:
     - to:
@@ -45,11 +45,7 @@ spec:
     matchLabels:
       app: llmsafespaces
       component: workspace
-    matchExpressions:
-      - key: llmsafespaces.dev/workspace
-        operator: In
-        values:
-          - "091fa3f6-e81c-4cbc-93c4-ce2eeb7ef707"
+      llmsafespaces.dev/owner-user: "e8116c27-ae14-4d88-a1d8-f34418394ff8"
   egress:
     - toEndpoints:
         - matchLabels:

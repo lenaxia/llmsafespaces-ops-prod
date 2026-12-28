@@ -1,22 +1,40 @@
 ---
 # THE GRANT. The only ingress allow to the MCP pod: pods in namespace
 # llmsafespaces that are workspace pods (app=llmsafespaces,
-# component=workspace) AND whose llmsafespaces.dev/workspace label is one of
-# the listed Workspace UUIDs.
+# component=workspace) AND whose llmsafespaces.dev/owner-user label is the
+# owner's platform user ID. That is EVERY current and future workspace of
+# that one user (personal or org-attributed), and no other user's: not an
+# org member's, not an org admin's own workspaces.
+#
+# PREREQUISITE: a platform release whose controller stamps
+# llmsafespaces.dev/owner-user (lenaxia/llmsafespaces PR #2551,
+# tsk-torrid-prospect-mines) is deployed and every one of the owner's
+# workspace pods carries the label. Before that, this selector matches
+# nothing and the MCP is unreachable from everywhere (fail closed). Active
+# pods get the label by an in-place patch on their next reconcile, without a
+# restart.
 #
 # Why a tenant cannot add itself (01-design.md section 2.3):
-#   - the label is stamped by the controller from workspace.Name
-#     (controller/internal/workspace/pod_builder.go:73-79), and the Workspace
-#     name is a server-generated uuid.New() (api/internal/services/workspace/
-#     workspace_service.go:497); tenants never choose it and have no
-#     Kubernetes API credential to relabel a pod (automount=false, the only
-#     projected token has audience "llmsafespace-api");
-#   - this list lives in git (llmsafespaces-ops-prod main) and is applied by
-#     Flux; no platform API writes it.
+#   - the label is stamped by the controller from spec.owner.UserID, the
+#     authenticated creator's ID (the API builds spec.owner from the session
+#     user; the create body has no owner field), and the controller copies no
+#     Workspace metadata onto the pod: its label map is a closed literal;
+#   - spec.owner is immutable after create (workspace webhook, failurePolicy
+#     Fail), and a drifted pod label is reset from spec on the next reconcile;
+#   - tenants have no Kubernetes API credential to relabel a pod
+#     (automount=false; the only projected token has audience
+#     "llmsafespace-api");
+#   - this selector lives in git (llmsafespaces-ops-prod main) and is applied
+#     by Flux; no platform API writes it.
+# llmsafespaces.dev/tenant is NOT used: it is the org ID on org-attributed
+# workspaces, so it would admit every member of the org.
 #
-# Grant = add a UUID here (and to the Workspace resourceNames in rbac.yaml,
-# and to ../egress-grant if that is enabled). Revoke = remove it; Cilium
-# drops new connections from that identity on the next Flux reconcile.
+# Grant another user = add a second `from` entry with that user's ID (and the
+# same entry in ../egress-grant if that is enabled). Revoke = remove the
+# entry; Cilium drops new connections from those pods on the next Flux
+# reconcile. The platform-side registration (user-scope MCP server plus a
+# targetType=user auto-apply rule) only delivers the client config and token;
+# it grants no network access.
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:
@@ -36,11 +54,7 @@ spec:
             matchLabels:
               app: llmsafespaces
               component: workspace
-            matchExpressions:
-              - key: llmsafespaces.dev/workspace
-                operator: In
-                values:
-                  - "091fa3f6-e81c-4cbc-93c4-ce2eeb7ef707"
+              llmsafespaces.dev/owner-user: "e8116c27-ae14-4d88-a1d8-f34418394ff8"
       ports:
         - protocol: TCP
           port: 3000
