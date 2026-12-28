@@ -1,0 +1,36 @@
+# Offline fixture for scripts/render-check.sh: the SHAPE of the CDK-created
+# flux-system/cluster-config ConfigMap (llmsafespaces-aws-cdk
+# PlatformStack.buildClusterConfig, plus the five IMAGE_FACTORY_* keys the
+# ImageFactoryStack hand-off adds when llmsafespaces:imageFactoryEnabled is
+# true). Values are placeholders with the real formats, not live values;
+# run the script against `kubectl -n flux-system get cm cluster-config -o
+# yaml` for the real check.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: cluster-config
+  namespace: flux-system
+data:
+  POSTGRES_HOST: "example.cluster-abcdefghijkl.us-west-2.rds.amazonaws.com"
+  VALKEY_HOST: "example.abcdef.ng.0001.usw2.cache.amazonaws.com"
+  POSTGRES_SECRET_ARN: "arn:aws:secretsmanager:us-west-2:111111111111:secret:example-pg-AbCdEf"
+  JWT_SECRET_ARN: "arn:aws:secretsmanager:us-west-2:111111111111:secret:example-jwt-AbCdEf"
+  MASTER_SECRET_ARN: "arn:aws:secretsmanager:us-west-2:111111111111:secret:example-master-AbCdEf"
+  INTERNAL_TOKEN_ARN: "arn:aws:secretsmanager:us-west-2:111111111111:secret:example-internal-AbCdEf"
+  INFERENCE_RELAY_SECRET_ARN: "arn:aws:secretsmanager:us-west-2:111111111111:secret:example-relay-AbCdEf"
+  EXTERNAL_SECRETS_ROLE_ARN: "arn:aws:iam::111111111111:role/example-ExternalSecretsRole"
+  BEDROCK_INVOKE_ROLE_ARN: "arn:aws:iam::111111111111:role/example-BedrockInvokeRole"
+  BEDROCK_INVOKE_MODEL_IDS: "global.anthropic.example-a,us.anthropic.example-b"
+  ACM_CERT_ARN: "arn:aws:acm:us-west-2:111111111111:certificate/00000000-0000-0000-0000-000000000000"
+  DOMAIN: "safespaces.example.com"
+  GRAFANA_HOST: "safespaces-grafana.example.com"
+  KUBERNETES_API_HOST: "EXAMPLE.gr7.us-west-2.eks.amazonaws.com"
+  # Not emitted by CDK today (turnstile.enabled is false; live Flux
+  # substitutes ""); listed so --strict covers the rest of the file.
+  TURNSTILE_SITE_KEY: "0x0000000000000000000000"
+  # ImageFactoryStack hand-off (design 01 §5.10, story S8)
+  IMAGE_FACTORY_API_ROLE_ARN: "arn:aws:iam::111111111111:role/LlmSafeSpaces-ImageFactory-ImageFactoryApiRole-EXAMPLE"
+  IMAGE_FACTORY_PROJECT_NAME: "llmsafespaces-imagefactory"
+  IMAGE_FACTORY_ECR_REPO_URI: "111111111111.dkr.ecr.us-west-2.amazonaws.com/llmsafespaces/ws"
+  IMAGE_FACTORY_CONTEXT_BUCKET: "llmsafespaces-imagefactory-contextbucket-example"
+  IMAGE_FACTORY_LOG_GROUP: "/llmsafespaces/imagefactory"

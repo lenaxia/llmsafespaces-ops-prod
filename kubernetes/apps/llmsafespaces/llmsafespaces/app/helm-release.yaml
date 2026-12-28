@@ -418,6 +418,47 @@ spec:
       # which models are actually invokable.
       invokeModelIds: "${BEDROCK_INVOKE_MODEL_IDS}"
 
+    # Image factory on EKS: the codebuild-ecr provider (LLMSafeSpaces
+    # image-factory design 01 §5.10 / story S9; provider README
+    # api/internal/imagefactory/provider/codebuildecr/README.md). Builds
+    # run as AWS CodeBuild batch builds (native amd64 + arm64 tasks plus a
+    # merge task) and push a linux/amd64 + linux/arm64 index to ECR
+    # llmsafespaces/ws; completion is polled. No GitHub dependency at all:
+    # no App, no PAT, no callback, so nothing goes under ghDispatcher and
+    # there is no providerSecretEnv entry. Every AWS call is signed by the
+    # API pod's IRSA role (serviceAccount.api below).
+    #
+    # The five IMAGE_FACTORY_* values come from the CDK cluster-config
+    # ConfigMap (llmsafespaces-aws-cdk ImageFactoryStack hand-off, present
+    # only with context llmsafespaces:imageFactoryEnabled=true), same Flux
+    # postBuild mechanism as BEDROCK_INVOKE_ROLE_ARN. All are plain scalar
+    # strings. If they are missing, Flux substitutes "" and the API refuses
+    # to boot ("codebuild-ecr: invalid config: …", design §3.6 fail-closed
+    # for an explicit provider) -- so CDK must be deployed with the flag on
+    # BEFORE this reaches the cluster.
+    imageFactory:
+      provider: codebuild-ecr
+      providers:
+        codebuild-ecr:
+          region: "${AWS_REGION}"
+          projectName: "${IMAGE_FACTORY_PROJECT_NAME}"
+          # <acct>.dkr.ecr.<region>.amazonaws.com/llmsafespaces/ws
+          repository: "${IMAGE_FACTORY_ECR_REPO_URI}"
+          # Bucket name only (no s3://, no path).
+          contextBucket: "${IMAGE_FACTORY_CONTEXT_BUCKET}"
+          logGroup: "${IMAGE_FACTORY_LOG_GROUP}"
+          maxInFlight: 10
+
+    # IRSA for the API pod: ImageFactoryApiRole trusts exactly
+    # system:serviceaccount:llmsafespaces:llmsafespaces-api and carries
+    # only image-factory permissions (design §5.10). The annotation covers
+    # the whole API pod; KMS uses its own explicit credentials file and
+    # SES is not configured on EKS, so nothing else picks it up (§3.7).
+    serviceAccount:
+      api:
+        annotations:
+          eks.amazonaws.com/role-arn: "${IMAGE_FACTORY_API_ROLE_ARN}"
+
     # See lenaxia/LLMSafeSpaces#474: chart default points at maintainer's
     # private relay (relay.safespaces.dev). Empty → workspace agent
     # routes directly to opencode.ai/zen/v1 with the public anonymous key.
@@ -602,6 +643,18 @@ spec:
       failurePolicy: Ignore
       allowedImageRegistries:
         - "ghcr.io/lenaxia/"
+        # Image factory (codebuild-ecr, story S9): a workspace launched
+        # from a factory config gets spec.runtime = the config's ECR
+        # image_ref (<acct>.dkr.ecr.<region>.amazonaws.com/llmsafespaces/
+        # ws:<tag>@sha256:…), and the workspace webhook denies an explicit
+        # image whose prefix is not listed here. The webhook normalizes
+        # every prefix to end in "/", so the repository URI itself
+        # (".../llmsafespaces/ws" -> ".../ws/") can never match
+        # ".../ws:<tag>"; the narrowest working prefix is the
+        # "llmsafespaces/" namespace in this account's registry, derived
+        # from the URI with Flux's envsubst suffix removal (%/*). Unset,
+        # this renders "/", which matches no image reference.
+        - "${IMAGE_FACTORY_ECR_REPO_URI%/*}/"
 
     networkPolicy:
       enabled: true
