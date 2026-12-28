@@ -283,8 +283,15 @@ spec:
       # mkdir /tmp hit the sidecar's read-only rootfs. statusz flagged it
       # as the #2164 chat-blocker class. Every PVC on this cluster is
       # legacy, so the flip stays off until init-fs migrates platform/.
+      # RE-FLIPPED 2026-12-28 on v0.44.80: #2620 + #2672 add the init-fs
+      # state-mode repair (platform-init uid 1000 + platform-dirs uid
+      # 2000, explicit allowlist incl. pending-asks.json; credential
+      # files never touched), so legacy uid-1000 PVC state is writable
+      # by the uid-2000 sidecar. L3 kind K1-K15 + K15-rollback passed on
+      # main@07f7c43d8 (run 52378730968). Canary e845e1d1 first, then
+      # 091fa3f6. Rollback: revert this change (as ops #37).
       agentdSidecar:
-        enabled: false
+        enabled: true
       # Updated 2026-12-23 to the real v0.44.65 build -- carries the
       # BEDROCK_INVOKE_MODEL_IDS dynamic-derivation fix
       # (resolveBedrockInvokeModelIDs in secrets_adapters.go) and the
