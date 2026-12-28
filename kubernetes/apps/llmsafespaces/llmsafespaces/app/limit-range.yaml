@@ -34,7 +34,8 @@ spec:
         # Raised 4Gi -> 16Gi (2026-12-26): workspaces now run 4Gi request / 16Gi limit
         # on r7g.2xlarge (64 GiB) Graviton nodes. A 4Gi cap made the controller's pod
         # create fail with "maximum memory usage per Container is 4Gi".
-        memory: 16Gi
+        # Raised 16Gi -> 24Gi (2026-12-27): workspace 091fa3f6 runs a 24Gi limit (owner request).
+        memory: 24Gi
         ephemeral-storage: 30Gi
       min:
         cpu: 10m
