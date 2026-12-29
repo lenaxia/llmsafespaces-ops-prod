@@ -258,10 +258,10 @@ spec:
         # e14272d2…, -arm64 = 2dafb688…, confirmed on ghcr.io before
         # pinning (linux/amd64 + linux/arm64 platform manifests present;
         # tag 0.44.80 resolves to this digest).
-        # Updated 2026-12-29 to v0.44.81 (P0: the opencode sidecar starts the
-        # board presence publisher, LLMSafeSpaces#2688). Digest from release.yml
-        # run 52447015614; linux/amd64 + linux/arm64 confirmed on ghcr.io.
-        image: ghcr.io/lenaxia/llmsafespaces/agentd@sha256:8360c2a70bb46f2429818e12713275903f4e9699887984647ea432cc4bbbc234
+        # Updated 2026-12-29 to v0.44.82 (0.44.81's presence publisher #2688, plus
+        # the board's event-wait reap fix #2699 in the API). Digest from release.yml
+        # run 52491477490; linux/amd64 + linux/arm64 confirmed on ghcr.io.
+        image: ghcr.io/lenaxia/llmsafespaces/agentd@sha256:891e2c9384983bbcc386e740399d49d9c1c05b297c1465cccbad8b7e45604805
       # Design 0051 migration step 3 (docs/runbooks/sidecar-flip.md):
       # run agentd as a native sidecar (uid 2000) instead of the
       # single-container --supervise mode this cluster has run since
@@ -365,7 +365,7 @@ spec:
         # .sha256-amd64 = 68a16c6e…, -arm64 = 4b96d3cd… (same as
         # v0.44.76-.79). Digest from release.yml run 52390516771's "Merge
         # Opencode Manifest" job, confirmed on ghcr.io.
-        image: ghcr.io/lenaxia/llmsafespaces/opencode@sha256:1d27da59f6205635dafc3268084e66ac36a8925c328213ce7e96af75bee6b690
+        image: ghcr.io/lenaxia/llmsafespaces/opencode@sha256:9841582d97287a70898bf36a29aaa58854fbeaf5439d26ff4ebe9327d2cd948a
       # Design 0053 §5.4: controller.piDelivery.image -- a THIRD,
       # independent mandatory pin (never had a baked-in mode, unlike
       # agentd/opencode). Also never set before now.
@@ -427,7 +427,7 @@ spec:
         # .sha256-amd64 = 2ca960a5…, -arm64 = c550b2b9… (same as
         # v0.44.76-.79). Digest from release.yml run 52390516771's "Merge
         # Pi Manifest" job, confirmed on ghcr.io.
-        image: ghcr.io/lenaxia/llmsafespaces/pi@sha256:4f083ebd588f081a844875ae113e90810f8e6f5e97a59e051ebf2f138b39f514
+        image: ghcr.io/lenaxia/llmsafespaces/pi@sha256:dc45750c3c4ab827c2577415d5081751d9aeb944524f1dafa632282abf05ad28
 
     # Bedrock-via-IRSA (#2444, llmsafespaces-aws-cdk#18's BedrockInvokeRole,
     # deployed live 2026-12-22). region reuses the existing ${AWS_REGION}

@@ -205,7 +205,9 @@ spec:
     # controller-deployment/rbac and values.yaml. No CRD change.
     # Advanced 2026-12-29 to v0.44.81: the P0 sidecar board presence fix (#2688),
     # plus #2685/#2622/#2521. Chart stays 0.12.48 (no chart change).
-    tag: v0.44.81
+    # Advanced 2026-12-29 to v0.44.82: P0 board, the stale-lease chain check never
+    # reaps an event-waiting claim (#2699); plus #2686/#2674/#2623/#2579. Chart 0.12.48.
+    tag: v0.44.82
   # deploy/flux/crds is the CRD mirror applied by the
   # cluster-llmsafespaces-crds Kustomization (#2092).
   ignore: |
