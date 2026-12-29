@@ -584,6 +584,16 @@ spec:
       # both lines when #2554 is deployed.
       heartbeatLapseSeconds: 14400
       attemptsCap: 5
+      # 2026-12-29 1:18 PM PT, owner decision (mikekao: "Raise the claim
+      # cap to 12 now"): per-user concurrent-claim cap 8 -> 12. Owner
+      # tenant e8116c27 is at 8/8 live in_progress claims across
+      # workspaces 091fa3f6 and aacdc929, so release-blocking story
+      # tsk-insular-teapot-tasks (fix for LLMSafeSpaces#2625, blocks
+      # 0.44.83) cannot get a seat (gate: pkg/board/engine.go:555
+      # counts.UserAtCap at v0.44.82). Chart key board.userClaimCap ->
+      # LLMSAFESPACES_BOARD_USERCLAIMCAP (chart default 8). GlobalClaimCap
+      # (64) and WorkerCap (25) unchanged.
+      userClaimCap: 12
       # INCIDENT 2026-12-28 (LLMSafeSpaces#2636): the per-user claim cap
       # census counts every in_progress row, including pending_input
       # parks the reconciler never reclaims. 3 frozen pending_input
