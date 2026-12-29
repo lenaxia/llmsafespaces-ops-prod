@@ -203,7 +203,9 @@ spec:
     # Chart.yaml (appVersion 0.44.80, chart version 0.12.48), migrations
     # 000071/000072, templates api-deployment/configmap-api/
     # controller-deployment/rbac and values.yaml. No CRD change.
-    tag: v0.44.80
+    # Advanced 2026-12-29 to v0.44.81: the P0 sidecar board presence fix (#2688),
+    # plus #2685/#2622/#2521. Chart stays 0.12.48 (no chart change).
+    tag: v0.44.81
   # deploy/flux/crds is the CRD mirror applied by the
   # cluster-llmsafespaces-crds Kustomization (#2092).
   ignore: |
