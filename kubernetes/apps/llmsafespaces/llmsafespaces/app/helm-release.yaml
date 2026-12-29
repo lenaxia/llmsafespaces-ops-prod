@@ -593,7 +593,6 @@ spec:
       # counts.UserAtCap at v0.44.82). Chart key board.userClaimCap ->
       # LLMSAFESPACES_BOARD_USERCLAIMCAP (chart default 8). GlobalClaimCap
       # (64) and WorkerCap (25) unchanged.
-      userClaimCap: 12
       # INCIDENT 2026-12-28 (LLMSafeSpaces#2636): the per-user claim cap
       # census counts every in_progress row, including pending_input
       # parks the reconciler never reclaims. 3 frozen pending_input
@@ -604,7 +603,8 @@ spec:
       # REVERTED 2026-12-28 to 8 with the v0.44.80 bump, which ships
       # LLMSafeSpaces#2636 (the census counts live claims only, so
       # pending_input parks no longer count against the cap).
-      userClaimCap: 8
+      # 2026-12-29: raised to 12 per the owner-decision comment above (#46).
+      userClaimCap: 12
 
     # runtimeEnvironments.base: no override — the chart pins the base
     # image to the catalog-seed CalVer (design 0053 D5/S4).
