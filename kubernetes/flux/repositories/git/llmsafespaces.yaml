@@ -207,7 +207,13 @@ spec:
     # plus #2685/#2622/#2521. Chart stays 0.12.48 (no chart change).
     # Advanced 2026-12-29 to v0.44.82: P0 board, the stale-lease chain check never
     # reaps an event-waiting claim (#2699); plus #2686/#2674/#2623/#2579. Chart 0.12.48.
-    tag: v0.44.82
+    # Advanced 2026-12-30 to v0.44.83: ghost sessions + session quota (#2625 board
+    # workers out of the top-level count, #2703 definitive not-found, #2705
+    # background reconcile tick, #2706 durable tombstones / migration 000073),
+    # the reviewer-loop fix (#2720), the recovery-banner fix (#2722) and pi 1M
+    # context (#2711). Chart 0.12.48 -> 0.12.49 (templates + migration 000073;
+    # no CRD change). relayOnlyKeyDelivery stays pinned off (separate PR, #43).
+    tag: v0.44.83
   # deploy/flux/crds is the CRD mirror applied by the
   # cluster-llmsafespaces-crds Kustomization (#2092).
   ignore: |
