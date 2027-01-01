@@ -88,8 +88,7 @@ spec:
   timeout: 5m
   path: ./ci-cluster/apps/arc-runners
   prune: true
-  # HelmRelease ships suspended until the GitHub App Secret exists.
-  wait: false
+  wait: true
   sourceRef:
     kind: GitRepository
     name: ci-ops
