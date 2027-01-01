@@ -36,7 +36,6 @@ kubernetes/
     ├── cert-manager/              # Validating webhook cert issuer
     ├── flux-system/               # PDBs for Flux controllers
     ├── monitoring/                # VictoriaMetrics + Grafana + Loki + Vector + Alertmanager
-    ├── security/                  # Falco runtime threat detection
     └── llmsafespaces/             # The platform chart + workarounds
 ```
 
@@ -124,7 +123,6 @@ For Helm-installed apps, also add the `HelmRepository` to
 - **VictoriaMetrics k8s stack** (single-node vmsingle + vmagent + vmalert + Alertmanager + Grafana + node-exporter + kube-state-metrics)
 - **Loki** (v6.24, single-binary mode with 50Gi PVC) — log aggregation
 - **Vector** (Agent DaemonSet) — ships container logs to Loki
-- **Falco** (v4.20, modern-bpf driver) — runtime threat detection with workspace-specific rules (crypto miner, fork bombs)
 - **llmsafespaces** chart — the platform itself
 
 ## Alerting
@@ -140,8 +138,8 @@ Configuration lives at `kubernetes/apps/monitoring/alertmanager/alertmanager-con
 sops kubernetes/apps/monitoring/alertmanager/alertmanager-config.sops.yaml
 ```
 
-Falco events feed into the same Alertmanager via `falcosidekick`, so workspace
-security violations arrive through the same channels.
+Falco (runtime threat detection) was removed on 2027-01-01 by owner decision. The
+cluster has no in-cluster runtime threat detection until a replacement is chosen.
 
 ## Still to add (see repo issues)
 
