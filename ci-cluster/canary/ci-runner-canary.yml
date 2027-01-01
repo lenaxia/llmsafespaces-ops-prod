@@ -7,7 +7,12 @@
 # must_fail(), which exits 1 if the probe unexpectedly succeeds.
 name: CI runner canary (llmsafespaces-ci)
 on:
-  workflow_dispatch: {}
+  workflow_dispatch:
+    inputs:
+      eks_endpoint_host:
+        description: CI cluster EKS endpoint hostname (no scheme); resolves to the private endpoint inside the VPC
+        required: true
+        type: string
 permissions:
   contents: read
 defaults:
@@ -37,14 +42,13 @@ jobs:
           echo "ok: no SA token, no service env"
       - name: Kube API unreachable (ClusterIP, private endpoint, public endpoint)
         env:
-          # Repo variable set after deploy: the EKS endpoint hostname (no
-          # scheme). Inside the VPC it resolves to the private endpoint ENIs.
-          EKS_ENDPOINT_HOST: ${{ vars.CI_EKS_ENDPOINT_HOST }}
+          EKS_ENDPOINT_HOST: ${{ inputs.eks_endpoint_host }}
         run: |
           eval "$MUST_FAIL"
           must_fail curl -sSk -m 5 https://172.20.0.1/version
           must_fail curl -sSk -m 5 https://kubernetes.default.svc.cluster.local/version
           test -n "$EKS_ENDPOINT_HOST"
+          getent ahostsv4 "$EKS_ENDPOINT_HOST" | awk '{print $1}' | sort -u
           must_fail curl -sSk -m 5 "https://$EKS_ENDPOINT_HOST/version"
       - name: In-cluster reachability is DNS + the two caches only
         run: |
