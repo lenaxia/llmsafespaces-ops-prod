@@ -36,7 +36,10 @@ spec:
           values: ["linux"]
         - key: karpenter.k8s.aws/instance-family
           operator: In
-          values: ["m5", "m5a", "m6i", "m6a", "m7i", "m7a", "m7i-flex"]
+          # Current-generation only (2027-01-01): Karpenter's price-capacity
+          # pick always chose m5/m5a/m6a, and single-thread TLC ran 1.8-1.9x
+          # slower than GitHub-hosted. m7a has no SMT (one vCPU = one core).
+          values: ["m7a", "m7i", "m7i-flex"]
         - key: karpenter.k8s.aws/instance-cpu
           operator: In
           values: ["8"]

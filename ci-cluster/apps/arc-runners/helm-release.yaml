@@ -127,7 +127,10 @@ spec:
               - { name: GOPROXY, value: "http://athens.ci-cache.svc.cluster.local:3000,https://proxy.golang.org,direct" }
             resources:
               requests: { cpu: "2", memory: 6Gi, ephemeral-storage: 10Gi }
-              limits: { cpu: "3500m", memory: 8Gi, ephemeral-storage: 40Gi }
+              # 12Gi (was 8Gi): Go test jobs peaked at a 7.3Gi working set
+              # (2027-01-01); Test (-short) flaked only on self-hosted.
+              # Request unchanged, so 2 runner pods still fit a 32Gi node.
+              limits: { cpu: "3500m", memory: 12Gi, ephemeral-storage: 40Gi }
             volumeMounts:
               - { name: work, mountPath: /home/runner/_work }
               - { name: dind-sock, mountPath: /var/run }
