@@ -1,0 +1,10 @@
+# Root of the CI-only runner cluster (llmsafespaces-ci). Reconciled ONLY by
+# that cluster's Flux (GitRepository `ci-ops`, Kustomization `ci-cluster`,
+# both created by llmsafespaces-aws-cdk lib/ci/cluster-stack.ts). The prod
+# cluster's Flux reconciles ./kubernetes/flux/config and never reads
+# ci-cluster/. Design: llmsafespaces-aws-cdk docs/ci-runners/DESIGN.md.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - helm-repositories.yaml
+  - ks.yaml

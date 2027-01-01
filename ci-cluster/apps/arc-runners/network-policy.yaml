@@ -1,0 +1,75 @@
+# Requirement 5: runner pods get internet egress only.
+#   - DNS to kube-dns (pod selector AND its fixed ClusterIP, whichever the
+#     VPC CNI policy agent evaluates)
+#   - the two read-only caches in ci-cache (owner decision D2), by pod
+#     selector and by their fixed ClusterIPs
+#   - 0.0.0.0/0 EXCEPT every private range (VPC, Service CIDR incl. the
+#     kube API ClusterIP, the EKS private endpoint ENIs, other pods and
+#     nodes), link-local (IMDS 169.254.169.254, Pod Identity agent
+#     169.254.170.23) and CGNAT.
+# The EKS public endpoint is allowlisted to operator CIDRs only, and the
+# NAT instances' public IPs are not in that list, so it is unreachable too.
+# No ingress at all.
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: default-deny
+  namespace: arc-runners
+spec:
+  podSelector: {}
+  policyTypes: ["Ingress", "Egress"]
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: runner-egress
+  namespace: arc-runners
+spec:
+  podSelector: {}
+  policyTypes: ["Egress"]
+  egress:
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: kube-system
+          podSelector:
+            matchLabels:
+              k8s-app: kube-dns
+        - ipBlock:
+            cidr: ${KUBE_DNS_IP}/32
+      ports:
+        - { protocol: UDP, port: 53 }
+        - { protocol: TCP, port: 53 }
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: ci-cache
+          podSelector:
+            matchLabels:
+              app.kubernetes.io/name: zot
+        - ipBlock:
+            cidr: ${ZOT_SVC_IP}/32
+      ports:
+        - { protocol: TCP, port: 5000 }
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: ci-cache
+          podSelector:
+            matchLabels:
+              app.kubernetes.io/name: athens
+        - ipBlock:
+            cidr: ${ATHENS_SVC_IP}/32
+      ports:
+        - { protocol: TCP, port: 3000 }
+    - to:
+        - ipBlock:
+            cidr: 0.0.0.0/0
+            except:
+              - 10.0.0.0/8
+              - 172.16.0.0/12
+              - 192.168.0.0/16
+              - 100.64.0.0/10
+              - 169.254.0.0/16
+              - 127.0.0.0/8

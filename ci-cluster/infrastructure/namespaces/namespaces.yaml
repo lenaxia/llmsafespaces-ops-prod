@@ -1,0 +1,30 @@
+# Pod Security Admission: ONLY arc-runners may run privileged pods (DinD).
+---
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: arc-systems
+  labels:
+    # baseline enforced (ARC's generated listener pod spec isn't guaranteed
+    # to satisfy restricted); restricted violations are surfaced as warnings.
+    pod-security.kubernetes.io/enforce: baseline
+    pod-security.kubernetes.io/warn: restricted
+---
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: arc-runners
+  labels:
+    # Privileged DinD sidecars. Pods here can only land on the tainted
+    # ci-runners NodePool (they are the only pods that tolerate the taint,
+    # and the scale-set template nodeSelects the pool).
+    pod-security.kubernetes.io/enforce: privileged
+    pod-security.kubernetes.io/warn: privileged
+---
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: ci-cache
+  labels:
+    pod-security.kubernetes.io/enforce: restricted
+    pod-security.kubernetes.io/warn: restricted

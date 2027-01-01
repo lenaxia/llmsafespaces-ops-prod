@@ -1,0 +1,51 @@
+# Requirement 3/4/8: Spot, scale to zero, short node lifetime, tainted so
+# only ARC runner pods land here. 2 runners per 8 vCPU / 32 GiB node.
+apiVersion: karpenter.sh/v1
+kind: NodePool
+metadata:
+  name: ci-runners
+spec:
+  template:
+    metadata:
+      labels:
+        role: ci-runner
+    spec:
+      nodeClassRef:
+        group: karpenter.k8s.aws
+        kind: EC2NodeClass
+        name: ci-runners
+      taints:
+        - key: ci.llmsafespaces.dev/runner
+          value: "true"
+          effect: NoSchedule
+      # Every node is replaced within expireAfter + terminationGracePeriod
+      # (3h + 95m). terminationGracePeriod exceeds the runner pods'
+      # activeDeadlineSeconds (90m), so expiry never kills a job that is
+      # inside its time budget.
+      expireAfter: 3h
+      terminationGracePeriod: 95m
+      requirements:
+        - key: karpenter.sh/capacity-type
+          operator: In
+          values: ["spot"]
+        - key: kubernetes.io/arch
+          operator: In
+          values: ["amd64"]
+        - key: kubernetes.io/os
+          operator: In
+          values: ["linux"]
+        - key: karpenter.k8s.aws/instance-family
+          operator: In
+          values: ["m5", "m5a", "m6i", "m6a", "m7i", "m7a", "m7i-flex"]
+        - key: karpenter.k8s.aws/instance-cpu
+          operator: In
+          values: ["8"]
+        - key: karpenter.k8s.aws/instance-memory
+          operator: In
+          values: ["32768"]
+  # 32 nodes x 8 vCPU; maxRunners (60) needs 30.
+  limits:
+    cpu: "256"
+  disruption:
+    consolidationPolicy: WhenEmpty
+    consolidateAfter: 60s
