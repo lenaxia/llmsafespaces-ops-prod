@@ -111,7 +111,11 @@ spec:
               # job's DinD saturate the node (7989m/8000m) and starve a Go-suite
               # neighbour (self-hosted-only timing failures).
               requests: { cpu: 3500m, memory: 6Gi, ephemeral-storage: 20Gi }
-              limits: { cpu: "3500m", memory: 8Gi, ephemeral-storage: 60Gi }
+              # ephemeral-storage 160Gi (was 60Gi): the pod-level ephemeral cap
+              # is the sum of container limits, and it must cover the
+              # dind-storage emptyDir (150Gi) plus work (40Gi), or the kubelet
+              # evicts the pod before either sizeLimit is reached.
+              limits: { cpu: "3500m", memory: 8Gi, ephemeral-storage: 160Gi }
             volumeMounts:
               - { name: work, mountPath: /home/runner/_work }
               - { name: dind-sock, mountPath: /var/run }
@@ -152,5 +156,6 @@ spec:
             emptyDir: {}
           - name: dind-externals
             emptyDir: {}
+          # 150Gi (was 60Gi): DinD ran out of disk at 60Gi on self-hosted jobs (2027-01-01).
           - name: dind-storage
-            emptyDir: { sizeLimit: 60Gi }
+            emptyDir: { sizeLimit: 150Gi }

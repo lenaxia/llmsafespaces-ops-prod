@@ -24,7 +24,9 @@ spec:
   blockDeviceMappings:
     - deviceName: /dev/xvda
       ebs:
-        volumeSize: 150Gi
+        # 250Gi (was 150Gi): one runner pod per node can now use up to
+        # 190Gi of emptyDir (dind-storage 150Gi + work 40Gi) plus images.
+        volumeSize: 250Gi
         volumeType: gp3
         encrypted: true
         deleteOnTermination: true
