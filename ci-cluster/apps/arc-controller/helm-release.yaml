@@ -1,0 +1,41 @@
+# ARC controller (runner scale set mode). Outbound-only: the controller
+# and the listener it creates long-poll GitHub; there is no webhook, no
+# Service exposed outside the cluster, no Ingress.
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: arc
+  namespace: arc-systems
+spec:
+  interval: 30m
+  chart:
+    spec:
+      chart: gha-runner-scale-set-controller
+      version: 0.15.1
+      sourceRef:
+        kind: HelmRepository
+        name: actions-runner-controller
+        namespace: flux-system
+  install:
+    crds: CreateReplace
+  upgrade:
+    crds: CreateReplace
+  values:
+    replicaCount: 1
+    # Only reconcile runner sets in arc-runners.
+    flags:
+      watchSingleNamespace: arc-runners
+      logFormat: json
+    nodeSelector:
+      role: system
+    podSecurityContext:
+      runAsNonRoot: true
+      seccompProfile:
+        type: RuntimeDefault
+    securityContext:
+      allowPrivilegeEscalation: false
+      capabilities:
+        drop: ["ALL"]
+    resources:
+      requests: { cpu: 50m, memory: 128Mi }
+      limits: { memory: 512Mi }

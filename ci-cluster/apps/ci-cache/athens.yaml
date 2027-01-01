@@ -1,0 +1,63 @@
+# Go module proxy (GOPROXY) for the runners. Owner decision D2. Modules are
+# still verified by the go command against sum.golang.org, so a poisoned
+# cache entry fails the build instead of running. Build cache (GOCACHE) is
+# deliberately NOT shared between jobs.
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: athens
+  namespace: ci-cache
+  labels: { app.kubernetes.io/name: athens }
+spec:
+  replicas: 1
+  selector:
+    matchLabels: { app.kubernetes.io/name: athens }
+  template:
+    metadata:
+      labels: { app.kubernetes.io/name: athens }
+    spec:
+      automountServiceAccountToken: false
+      nodeSelector: { role: system }
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        runAsGroup: 10001
+        fsGroup: 10001
+        seccompProfile: { type: RuntimeDefault }
+      containers:
+        - name: athens
+          image: gomods/athens:v0.20.0
+          env:
+            - { name: ATHENS_STORAGE_TYPE, value: disk }
+            - { name: ATHENS_DISK_STORAGE_ROOT, value: /var/lib/athens }
+            - { name: ATHENS_PORT, value: ":3000" }
+            - { name: ATHENS_GO_BINARY_ENV_VARS, value: "GOPROXY=https://proxy.golang.org,direct" }
+            - { name: HOME, value: /tmp }
+          ports: [{ containerPort: 3000, name: http }]
+          readinessProbe:
+            tcpSocket: { port: 3000 }
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities: { drop: ["ALL"] }
+          resources:
+            requests: { cpu: 100m, memory: 256Mi }
+            limits: { memory: 1Gi }
+          volumeMounts:
+            - { name: data, mountPath: /var/lib/athens }
+            - { name: tmp, mountPath: /tmp }
+      volumes:
+        - name: data
+          emptyDir: { sizeLimit: 20Gi }
+        - name: tmp
+          emptyDir: { sizeLimit: 5Gi }
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: athens
+  namespace: ci-cache
+spec:
+  clusterIP: ${ATHENS_SVC_IP}
+  selector: { app.kubernetes.io/name: athens }
+  ports: [{ name: http, port: 3000, targetPort: 3000 }]

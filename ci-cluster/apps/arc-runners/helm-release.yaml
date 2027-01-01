@@ -1,0 +1,130 @@
+# Ephemeral runner scale set `llmsafespaces-ci` for lenaxia/LLMSafeSpaces.
+#
+# SUSPENDED until the owner has created the GitHub App (DESIGN §7) and the
+# Secret `arc-github-app` exists in arc-runners. ARC requires the Secret in
+# the scale set's namespace (chart values.yaml, "Kubernetes secret in the
+# same namespace that the gha-runner-scale-set is going to deploy"); see
+# DESIGN §4 row 2 / decision D1 for why that is acceptable here. The Secret
+# is created with kubectl from a local file and is NEVER committed: this
+# repo is public.
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: llmsafespaces-ci
+  namespace: arc-runners
+spec:
+  suspend: true
+  interval: 30m
+  dependsOn:
+    - name: arc
+      namespace: arc-systems
+  chart:
+    spec:
+      chart: gha-runner-scale-set
+      version: 0.15.1
+      sourceRef:
+        kind: HelmRepository
+        name: actions-runner-controller
+        namespace: flux-system
+  values:
+    githubConfigUrl: https://github.com/lenaxia/LLMSafeSpaces
+    githubConfigSecret: arc-github-app
+    runnerScaleSetName: llmsafespaces-ci
+    minRunners: 0
+    maxRunners: 60
+    controllerServiceAccount:
+      namespace: arc-systems
+      name: arc-gha-rs-controller
+    # The listener (which holds a copy of the App credentials) runs on the
+    # system nodes, never on CI nodes.
+    listenerTemplate:
+      spec:
+        nodeSelector:
+          role: system
+        containers:
+          - name: listener
+            resources:
+              requests: { cpu: 25m, memory: 64Mi }
+              limits: { memory: 256Mi }
+    # containerMode stays unset: the chart's dind preset is reproduced
+    # below with limits, the cache mirror, node placement and hardening.
+    template:
+      metadata:
+        annotations:
+          # Karpenter never consolidates a node out from under a job.
+          karpenter.sh/do-not-disrupt: "true"
+      spec:
+        # Requirement 5: no Kubernetes credentials in the pod.
+        automountServiceAccountToken: false
+        enableServiceLinks: false
+        # Cluster-side job timeout cap (requirement 3), on top of each
+        # workflow's timeout-minutes.
+        activeDeadlineSeconds: 5400
+        terminationGracePeriodSeconds: 30
+        nodeSelector:
+          karpenter.sh/nodepool: ci-runners
+        tolerations:
+          - key: ci.llmsafespaces.dev/runner
+            operator: Equal
+            value: "true"
+            effect: NoSchedule
+        initContainers:
+          - name: init-dind-externals
+            image: ghcr.io/actions/actions-runner:2.339.1
+            command: ["cp", "-r", "/home/runner/externals/.", "/home/runner/tmpDir/"]
+            volumeMounts:
+              - { name: dind-externals, mountPath: /home/runner/tmpDir }
+          - name: dind
+            image: ${ECR_PTC_REGISTRY}/docker/library/docker:29-dind
+            restartPolicy: Always
+            args:
+              - dockerd
+              - --host=unix:///var/run/docker.sock
+              - --group=$(DOCKER_GROUP_GID)
+              # Docker Hub pull-through mirror (ci-cache/zot, read-only).
+              - --registry-mirror=http://zot.ci-cache.svc.cluster.local:5000
+              - --insecure-registry=zot.ci-cache.svc.cluster.local:5000
+            env:
+              - { name: DOCKER_GROUP_GID, value: "123" }
+            securityContext:
+              privileged: true
+            startupProbe:
+              exec:
+                command: ["docker", "info"]
+              initialDelaySeconds: 0
+              failureThreshold: 24
+              periodSeconds: 5
+            resources:
+              requests: { cpu: 1500m, memory: 6Gi, ephemeral-storage: 20Gi }
+              limits: { cpu: "3500m", memory: 8Gi, ephemeral-storage: 60Gi }
+            volumeMounts:
+              - { name: work, mountPath: /home/runner/_work }
+              - { name: dind-sock, mountPath: /var/run }
+              - { name: dind-externals, mountPath: /home/runner/externals }
+              - { name: dind-storage, mountPath: /var/lib/docker }
+        containers:
+          - name: runner
+            image: ghcr.io/actions/actions-runner:2.339.1
+            command: ["/home/runner/run.sh"]
+            env:
+              - { name: DOCKER_HOST, value: unix:///var/run/docker.sock }
+              - { name: RUNNER_WAIT_FOR_DOCKER_IN_SECONDS, value: "120" }
+              # Go module cache (ci-cache/athens); module checksums are
+              # still verified against sum.golang.org (GOSUMDB default).
+              - { name: GOPROXY, value: "http://athens.ci-cache.svc.cluster.local:3000,https://proxy.golang.org,direct" }
+            resources:
+              requests: { cpu: "2", memory: 6Gi, ephemeral-storage: 10Gi }
+              limits: { cpu: "3500m", memory: 8Gi, ephemeral-storage: 40Gi }
+            volumeMounts:
+              - { name: work, mountPath: /home/runner/_work }
+              - { name: dind-sock, mountPath: /var/run }
+        # Requirement 4: pod-local scratch only, nothing shared between jobs.
+        volumes:
+          - name: work
+            emptyDir: { sizeLimit: 40Gi }
+          - name: dind-sock
+            emptyDir: {}
+          - name: dind-externals
+            emptyDir: {}
+          - name: dind-storage
+            emptyDir: { sizeLimit: 60Gi }

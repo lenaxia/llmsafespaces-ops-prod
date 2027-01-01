@@ -1,0 +1,103 @@
+---
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: ci-namespaces
+  namespace: flux-system
+spec:
+  interval: 10m
+  retryInterval: 1m
+  timeout: 5m
+  path: ./ci-cluster/infrastructure/namespaces
+  prune: true
+  wait: true
+  sourceRef:
+    kind: GitRepository
+    name: ci-ops
+---
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: ci-karpenter-nodepools
+  namespace: flux-system
+spec:
+  interval: 10m
+  retryInterval: 1m
+  timeout: 5m
+  path: ./ci-cluster/infrastructure/karpenter
+  prune: true
+  wait: true
+  sourceRef:
+    kind: GitRepository
+    name: ci-ops
+  dependsOn:
+    - name: ci-namespaces
+  postBuild:
+    substituteFrom:
+      - kind: ConfigMap
+        name: ci-cluster-vars
+---
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: ci-cache
+  namespace: flux-system
+spec:
+  interval: 10m
+  retryInterval: 1m
+  timeout: 5m
+  path: ./ci-cluster/apps/ci-cache
+  prune: true
+  wait: true
+  sourceRef:
+    kind: GitRepository
+    name: ci-ops
+  dependsOn:
+    - name: ci-namespaces
+  postBuild:
+    substituteFrom:
+      - kind: ConfigMap
+        name: ci-cluster-vars
+---
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: arc-controller
+  namespace: flux-system
+spec:
+  interval: 10m
+  retryInterval: 1m
+  timeout: 5m
+  path: ./ci-cluster/apps/arc-controller
+  prune: true
+  wait: true
+  sourceRef:
+    kind: GitRepository
+    name: ci-ops
+  dependsOn:
+    - name: ci-namespaces
+---
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: arc-runners
+  namespace: flux-system
+spec:
+  interval: 10m
+  retryInterval: 1m
+  timeout: 5m
+  path: ./ci-cluster/apps/arc-runners
+  prune: true
+  # HelmRelease ships suspended until the GitHub App Secret exists.
+  wait: false
+  sourceRef:
+    kind: GitRepository
+    name: ci-ops
+  dependsOn:
+    - name: arc-controller
+    - name: ci-cache
+    - name: ci-karpenter-nodepools
+  postBuild:
+    substituteFrom:
+      - kind: ConfigMap
+        name: ci-cluster-vars
