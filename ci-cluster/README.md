@@ -39,7 +39,7 @@ fixed ClusterIPs).
 4. Set `suspend: false` in `apps/arc-runners/helm-release.yaml` (PR), then
    confirm the runner scale set shows online in
    https://github.com/lenaxia/LLMSafeSpaces/settings/actions/runners
-5. Add `canary/ci-runner-canary.yml` to the app repo, dispatch it, record results.
+5. Add `canary/ci-runner-canary.yml` to the app repo and dispatch it with the EKS endpoint hostname (`aws eks describe-cluster --name llmsafespaces-ci --query cluster.endpoint`, without https://); record results.
 6. Only then: the workspace agent sets `vars.CI_RUNNER=llmsafespaces-ci`.
 
 ## Rollback
