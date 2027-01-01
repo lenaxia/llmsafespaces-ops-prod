@@ -136,7 +136,11 @@ spec:
               # 12Gi (was 8Gi): Go test jobs peaked at a 7.3Gi working set
               # (2027-01-01); Test (-short) flaked only on self-hosted.
               # Memory request unchanged (one runner pod per node now, see DinD).
-              limits: { cpu: "3500m", memory: 12Gi, ephemeral-storage: 40Gi }
+              # CPU limit 7 (was 3.5): with one pod per node the runner can use
+              # the half DinD leaves idle on Go-suite jobs; it was throttled in
+              # 19-30% of CFS periods with the node at ~4 of 8 cores
+              # (2027-01-01). DinD keeps its 3.5 limit.
+              limits: { cpu: "7", memory: 12Gi, ephemeral-storage: 40Gi }
             volumeMounts:
               - { name: work, mountPath: /home/runner/_work }
               - { name: dind-sock, mountPath: /var/run }
