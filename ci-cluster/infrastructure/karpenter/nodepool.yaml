@@ -46,9 +46,10 @@ spec:
         - key: karpenter.k8s.aws/instance-memory
           operator: In
           values: ["32768"]
-  # 32 nodes x 8 vCPU; maxRunners (60) needs 30.
+  # 64 nodes x 8 vCPU: 1 runner per node, so maxRunners (60) needs 60
+  # nodes = 480 vCPU; account Spot vCPU quota is 1152.
   limits:
-    cpu: "256"
+    cpu: "512"
   disruption:
     consolidationPolicy: WhenEmpty
     consolidateAfter: 60s

@@ -104,7 +104,13 @@ spec:
               failureThreshold: 24
               periodSeconds: 5
             resources:
-              requests: { cpu: 1500m, memory: 6Gi, ephemeral-storage: 20Gi }
+              # 1 runner pod per 8-vCPU node (2027-01-01): runner 3.5 + DinD 3.5
+              # = 7 CPU requested vs ~7.5 CPU allocatable after kube-reserved
+              # and the DaemonSets (guardduty 200m, kube-proxy 100m, aws-node
+              # 50m), so a second pod never fits. Two pods per node let a kind
+              # job's DinD saturate the node (7989m/8000m) and starve a Go-suite
+              # neighbour (self-hosted-only timing failures).
+              requests: { cpu: 3500m, memory: 6Gi, ephemeral-storage: 20Gi }
               limits: { cpu: "3500m", memory: 8Gi, ephemeral-storage: 60Gi }
             volumeMounts:
               - { name: work, mountPath: /home/runner/_work }
@@ -126,10 +132,10 @@ spec:
               # still verified against sum.golang.org (GOSUMDB default).
               - { name: GOPROXY, value: "http://athens.ci-cache.svc.cluster.local:3000,https://proxy.golang.org,direct" }
             resources:
-              requests: { cpu: "2", memory: 6Gi, ephemeral-storage: 10Gi }
+              requests: { cpu: 3500m, memory: 6Gi, ephemeral-storage: 10Gi }
               # 12Gi (was 8Gi): Go test jobs peaked at a 7.3Gi working set
               # (2027-01-01); Test (-short) flaked only on self-hosted.
-              # Request unchanged, so 2 runner pods still fit a 32Gi node.
+              # Memory request unchanged (one runner pod per node now, see DinD).
               limits: { cpu: "3500m", memory: 12Gi, ephemeral-storage: 40Gi }
             volumeMounts:
               - { name: work, mountPath: /home/runner/_work }
