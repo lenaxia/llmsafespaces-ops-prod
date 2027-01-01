@@ -86,6 +86,13 @@ spec:
               # Docker Hub pull-through mirror (ci-cache/zot, read-only).
               - --registry-mirror=http://zot.ci-cache.svc.cluster.local:5000
               - --insecure-registry=zot.ci-cache.svc.cluster.local:5000
+              # Any explicit --insecure-registry replaces dockerd's default
+              # list (127.0.0.0/8, ::1/128), so jobs that push to a kind
+              # registry on localhost:5001 failed with "server gave HTTP
+              # response to HTTPS client" (Posture gate, 2027-01-01).
+              # Restore the loopback defaults, as on hosted runners.
+              - --insecure-registry=127.0.0.0/8
+              - --insecure-registry=::1/128
             env:
               - { name: DOCKER_GROUP_GID, value: "123" }
             securityContext:
