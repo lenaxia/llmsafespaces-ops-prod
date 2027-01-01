@@ -43,7 +43,8 @@ Each runbook follows the same structure:
 
 ### Security
 
-- [falco-crypto-miner-detected](./falco-crypto-miner-detected.md) — RETIRED 2027-01-01 (Falco removed); kept for history
+- [falco-crypto-miner-detected](./falco-crypto-miner-detected.md) — Falco detected a crypto miner
+- [falco-mining-pool-outbound](./falco-mining-pool-outbound.md)
 
 ### Meta (alerting itself)
 

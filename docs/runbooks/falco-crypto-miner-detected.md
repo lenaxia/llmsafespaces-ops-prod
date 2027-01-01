@@ -1,5 +1,3 @@
-> **RETIRED 2027-01-01.** Falco was removed from the cluster; this alert can no longer fire. Kept for history.
-
 # FalcoCryptoMinerDetected
 
 **Severity**: critical
