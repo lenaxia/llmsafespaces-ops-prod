@@ -7,7 +7,6 @@ resources:
   - ./cert-manager
   - ./flux-system
   - ./monitoring
-  - ./security
   - ./reloader
   - ./llmsafespaces
   - ./kubernetes-mcp
