@@ -463,6 +463,44 @@ spec:
     # routes directly to opencode.ai/zen/v1 with the public anonymous key.
     inferenceRelayURL: ""
 
+    # Image factory (design 0046 §5, stories S4/S6/S7): CodeBuild + ECR.
+    # Without imageFactory.provider the API falls back to the legacy
+    # github-runner provider, which has no GitHub App credentials here,
+    # so POST /api/v1/image-factory/configs returned 503 "image builds
+    # are not configured". The AWS side (ImageFactory CDK stack: CodeBuild
+    # batch project, ECR llmsafespaces/ws, context bucket, log group, API
+    # IRSA role, S7 base mirror) has been deployed since 2026-12-28; every
+    # ${IMAGE_FACTORY_*} value below is a CDK output published in the
+    # cluster-config ConfigMap and substituted by Flux postBuild.
+    # Contract: LLMSafeSpaces api/internal/imagefactory/provider/codebuildecr/README.md.
+    # No secrets: the provider authenticates with the API pod's IRSA role,
+    # so there is no providerSecretEnv. An invalid config fails API boot
+    # (design §3.6, explicit provider).
+    imageFactory:
+      provider: codebuild-ecr
+      providers:
+        codebuild-ecr:
+          region: "${AWS_REGION}"
+          projectName: "${IMAGE_FACTORY_PROJECT_NAME}"
+          repository: "${IMAGE_FACTORY_ECR_REPO_URI}"
+          contextBucket: "${IMAGE_FACTORY_CONTEXT_BUCKET}"
+          logGroup: "${IMAGE_FACTORY_LOG_GROUP}"
+          # S7: resolve the factory base from the ECR mirror (same index
+          # digest; falls back to ghcr.io on a miss). The CDK stack runs
+          # with imageFactoryBaseMirrorEnabled=true, so IAM allows
+          # BASE_CONTEXT.
+          baseMirror:
+            - upstream: ghcr.io/lenaxia/llmsafespaces/base
+              mirror: "${IMAGE_FACTORY_BASE_MIRROR_REPO_URI}"
+
+    # IRSA for the image-factory provider. The role trusts exactly
+    # system:serviceaccount:llmsafespaces:llmsafespaces-api and carries
+    # only the factory's CodeBuild/S3/ECR-read/logs permissions.
+    serviceAccount:
+      api:
+        annotations:
+          eks.amazonaws.com/role-arn: "${IMAGE_FACTORY_API_ROLE_ARN}"
+
     frontend:
       enabled: true
       image:
@@ -663,6 +701,13 @@ spec:
       failurePolicy: Ignore
       allowedImageRegistries:
         - "ghcr.io/lenaxia/"
+        # Image-factory builds: a launched config's spec.runtime is
+        # <acct>.dkr.ecr.<region>.amazonaws.com/llmsafespaces/ws:<tag>@<digest>.
+        # Prefixes are matched with a trailing '/', so the narrowest
+        # prefix that admits ws:<tag> is llmsafespaces/ (also admits the
+        # CDK-owned base mirror). Only the factory's CodeBuild role can
+        # push to these repositories.
+        - "572169125554.dkr.ecr.us-west-2.amazonaws.com/llmsafespaces/"
 
     networkPolicy:
       enabled: true
