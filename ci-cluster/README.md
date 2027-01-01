@@ -13,7 +13,7 @@ Nothing here is deployed until the owner approves the cost (hard gate).
 | `flux/` | root: OCI HelmRepository for ARC + the child Kustomizations |
 | `infrastructure/namespaces` | `arc-systems` (restricted), `arc-runners` (privileged, DinD), `ci-cache` (restricted) |
 | `infrastructure/karpenter` | EC2NodeClass `ci-runners` (IMDSv2, hop limit 1). The Spot NodePool was removed 2027-01-01 when ARC moved to the owner's home cluster; no job nodes can start. |
-| `apps/arc-controller` | `gha-runner-scale-set-controller` 0.15.1, watches `arc-runners` only |
+| `apps/arc-controller` | arc-systems NetworkPolicy only. The `gha-runner-scale-set-controller` HelmRelease was removed 2027-01-01 (ARC moved to the owner's home cluster). |
 | `apps/arc-runners` | runner NetworkPolicies only. The `llmsafespaces-ci` scale set HelmRelease was removed 2027-01-01 (ARC moved to the owner's home cluster); the `arc-github-app` Secret is left in place. |
 | `apps/ci-cache` | zot (Docker Hub mirror, read-only) + Athens (GOPROXY), cache NetworkPolicies |
 | `canary/` | canary + security self-test workflow for the app repo |
