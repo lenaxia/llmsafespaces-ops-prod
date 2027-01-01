@@ -5,7 +5,9 @@ kind: Namespace
 metadata:
   name: arc-systems
   labels:
-    pod-security.kubernetes.io/enforce: restricted
+    # baseline enforced (ARC's generated listener pod spec isn't guaranteed
+    # to satisfy restricted); restricted violations are surfaced as warnings.
+    pod-security.kubernetes.io/enforce: baseline
     pod-security.kubernetes.io/warn: restricted
 ---
 apiVersion: v1
