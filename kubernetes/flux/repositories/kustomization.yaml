@@ -7,7 +7,6 @@ resources:
   - ./helm/eks-charts.yaml
   - ./helm/victoriametrics.yaml
   - ./helm/grafana.yaml
-  - ./helm/falcosecurity.yaml
   - ./helm/vector.yaml
   - ./helm/cilium.yaml
   - ./helm/stakater.yaml
