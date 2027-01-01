@@ -71,7 +71,8 @@ spec:
             effect: NoSchedule
         initContainers:
           - name: init-dind-externals
-            image: ghcr.io/actions/actions-runner:2.339.1
+            # Same image as the runner container (it copies its externals).
+            image: ghcr.io/lenaxia/llmsafespaces-ci-runner@sha256:19ca40b36eb1c3276cc4f55f61fc745ed02203b7efc20c02f7930eac37d8d26c
             command: ["cp", "-r", "/home/runner/externals/.", "/home/runner/tmpDir/"]
             volumeMounts:
               - { name: dind-externals, mountPath: /home/runner/tmpDir }
@@ -105,7 +106,11 @@ spec:
               - { name: dind-storage, mountPath: /var/lib/docker }
         containers:
           - name: runner
-            image: ghcr.io/actions/actions-runner:2.339.1
+            # actions-runner 2.339.1 + the ubuntu-24.04 hosted toolset
+            # (kubectl, make/gcc, psql, node, ...), built by LLMSafeSpaces
+            # .github/workflows/ci-runner-image.yml from
+            # .github/ci-runner-image/Dockerfile at 2f29cd904 (#2788).
+            image: ghcr.io/lenaxia/llmsafespaces-ci-runner@sha256:19ca40b36eb1c3276cc4f55f61fc745ed02203b7efc20c02f7930eac37d8d26c
             command: ["/home/runner/run.sh"]
             env:
               - { name: DOCKER_HOST, value: unix:///var/run/docker.sock }
