@@ -1,7 +1,8 @@
 # Ephemeral runner scale set `llmsafespaces-ci` for lenaxia/LLMSafeSpaces.
 #
-# SUSPENDED until the owner has created the GitHub App (DESIGN §7) and the
-# Secret `arc-github-app` exists in arc-runners. ARC requires the Secret in
+# Unsuspended 2027-01-01: GitHub App llmsafespaces-arc (id 6490148,
+# installed on lenaxia/LLMSafeSpaces only) and Secret `arc-github-app` in
+# arc-runners exist. ARC requires the Secret in
 # the scale set's namespace (chart values.yaml, "Kubernetes secret in the
 # same namespace that the gha-runner-scale-set is going to deploy"); see
 # DESIGN §4 row 2 / decision D1 for why that is acceptable here. The Secret
@@ -13,7 +14,7 @@ metadata:
   name: llmsafespaces-ci
   namespace: arc-runners
 spec:
-  suspend: true
+  suspend: false
   interval: 30m
   dependsOn:
     - name: arc
