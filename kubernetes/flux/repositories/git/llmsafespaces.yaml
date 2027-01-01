@@ -213,7 +213,16 @@ spec:
     # the reviewer-loop fix (#2720), the recovery-banner fix (#2722) and pi 1M
     # context (#2711). Chart 0.12.48 -> 0.12.49 (templates + migration 000073;
     # no CRD change). relayOnlyKeyDelivery stays pinned off (separate PR, #43).
-    tag: v0.44.83
+    #
+    # Advanced 2027-01-01 to v0.44.84 (tag at release PR #2785's tested head
+    # c3348cc36 = main@c5694041f + the bump): reviewer event-wait (#2727) and
+    # fail-verdict requeue (#2730), pi Stop latch (#2746) and queued-prompt
+    # durability (#2745), ghost delete tombstones (#2749), fresh-heartbeat
+    # liveness (#2742), Stop outcomes (#2771), sidecar memory pressure (#2689),
+    # password-reset session revocation (#2748). Migrations 000074-000076
+    # (board_fail_requeue, users_sessions_revoked_at,
+    # presence_harness_generation); chart 0.12.49 -> 0.12.50; no CRD change.
+    tag: v0.44.84
   # deploy/flux/crds is the CRD mirror applied by the
   # cluster-llmsafespaces-crds Kustomization (#2092).
   ignore: |
