@@ -1,5 +1,9 @@
 apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
+# ARC moved to the owner's home cluster (2027-01-01). The runner scale set
+# HelmRelease is removed; the default-deny NetworkPolicies stay, and the
+# unmanaged arc-github-app Secret is left in place. The ARC controller is
+# removed in a follow-up PR, AFTER this one is applied, because the scale
+# set's CRs carry finalizers only the controller can clear.
 resources:
-  - helm-release.yaml
   - network-policy.yaml
