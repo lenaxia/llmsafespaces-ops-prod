@@ -737,9 +737,10 @@ spec:
         enabled: true
         internalDeny:
           allowedNamespaces: [kubernetes-mcp]   # the kubernetes-mcp-granted-egress grant
-    workspaceDNS:
-      legacyClusterDNSEgress: true   # first release only: pods created pre-upgrade still use kube-dns.
-                                     # Recycle the workspaces, then remove this line.
+    # workspaceDNS.legacyClusterDNSEgress (the v0.44.85 first-release lever) was removed
+    # 2027-01-02 after recycling workspaces 091fa3f6 and 9e2704ef onto
+    # llmsafespaces-workspace-dns. It's the chart default false now: workspace pods can no longer
+    # reach kube-dns directly (that was a bypass of the rebind-zone refusal).
 
     # Cloudflare Turnstile — CAPTCHA on /register (US-63.x).
     # Widget + secret provisioned out-of-band 2026-07-04:
