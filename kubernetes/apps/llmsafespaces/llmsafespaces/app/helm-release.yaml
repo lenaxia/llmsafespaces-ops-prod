@@ -717,16 +717,23 @@ spec:
 
     networkPolicy:
       enabled: true
-      # Cilium CiliumNetworkPolicy (workspace-egress-allowlist in
-      # policy/workspace-egress.yaml) is the authoritative egress control
-      # for workspace pods. The chart's built-in workspace-egress NP
-      # would union with the CNP and widen effective egress to whatever
-      # its allowlist permits (0.0.0.0/0 minus RFC1918 by default),
-      # defeating the FQDN-only allowlist we want. Disable it here so
-      # the CNP is the sole authority. See:
-      #   docs/runbooks/cilium-migration.md gotcha #10
-      workspaceEgress:
-        enabled: false
+      profile: production
+      clusterCIDRs:
+        vpc: ["10.42.0.0/16"]       # llmsafespaces-aws-cdk lib/network-stack.ts
+        node: ["10.42.0.0/16"]
+        pod: ["10.42.0.0/16"]       # Cilium ENI IPAM: pod IPs are VPC IPs
+        service: ["172.20.0.0/16"]  # kube-dns 172.20.0.10 (verify: kubectl get svc kubernetes -o jsonpath='{.spec.clusterIP}')
+      # workspaceEgress stays enabled (the default): the stale "CNP is
+      # authoritative" override is removed; that CNP was deleted in #18
+      # (2026-12-26), which left prod workspace pods with NO egress policy
+      # (LLMSafeSpaces#2834, the GuardDuty IMDS-rebind findings 12-27..12-30).
+      cilium:
+        enabled: true
+        internalDeny:
+          allowedNamespaces: [kubernetes-mcp]   # the kubernetes-mcp-granted-egress grant
+    workspaceDNS:
+      legacyClusterDNSEgress: true   # first release only: pods created pre-upgrade still use kube-dns.
+                                     # Recycle the workspaces, then remove this line.
 
     # Cloudflare Turnstile — CAPTCHA on /register (US-63.x).
     # Widget + secret provisioned out-of-band 2026-07-04:

@@ -222,7 +222,15 @@ spec:
     # password-reset session revocation (#2748). Migrations 000074-000076
     # (board_fail_requeue, users_sessions_revoked_at,
     # presence_harness_generation); chart 0.12.49 -> 0.12.50; no CRD change.
-    tag: v0.44.84
+    #
+    # Advanced 2027-01-02 to v0.44.85 (headline: the workspace egress sandbox,
+    # LLMSafeSpaces#2834: IMDS/link-local/VPC/node/pod/kube-API denied, DNS-rebind
+    # names refused, internet open; with the networkPolicy block in the
+    # HelmRelease). Also the orchestrator per workspace (#2726), ghost cleanup S5
+    # (#2709), pi Stop escalation (#2774), recovered asks (#2781), orphaned-run
+    # recovery (#2590). Migrations 000077-000078 (both reversible); chart
+    # 0.12.50 -> 0.12.51; no CRD change.
+    tag: v0.44.85
   # deploy/flux/crds is the CRD mirror applied by the
   # cluster-llmsafespaces-crds Kustomization (#2092).
   ignore: |

@@ -7,4 +7,5 @@ resources:
   - ./rbac.yaml
   - ./networkpolicy.yaml
   - ./grants.yaml
-  # ../egress-grant is deliberately NOT listed: see its kustomization.yaml.
+  # Enabled 2027-01-02 together with the chart workspace-egress NP (LLMSafeSpaces 0.44.85 / #2834).
+  - ../egress-grant

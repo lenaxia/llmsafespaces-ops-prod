@@ -32,26 +32,3 @@ spec:
       ports:
         - protocol: TCP
           port: 3000
----
-# Equivalent if the restored filter is a CiliumNetworkPolicy (the FQDN
-# allowlist this repo ran until 2026-12-26). Use ONE of the two documents.
-apiVersion: cilium.io/v2
-kind: CiliumNetworkPolicy
-metadata:
-  name: kubernetes-mcp-granted-egress
-  namespace: llmsafespaces
-spec:
-  endpointSelector:
-    matchLabels:
-      app: llmsafespaces
-      component: workspace
-      llmsafespaces.dev/owner-user: "e8116c27-ae14-4d88-a1d8-f34418394ff8"
-  egress:
-    - toEndpoints:
-        - matchLabels:
-            k8s:io.kubernetes.pod.namespace: kubernetes-mcp
-            k8s:app.kubernetes.io/name: kubernetes-mcp
-      toPorts:
-        - ports:
-            - port: "3000"
-              protocol: TCP
