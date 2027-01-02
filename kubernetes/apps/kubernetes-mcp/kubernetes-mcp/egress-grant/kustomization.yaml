@@ -1,4 +1,6 @@
 ---
+# ENABLED 2027-01-02 with the chart workspace-egress NetworkPolicy re-enable
+# (LLMSafeSpaces 0.44.85 / #2834). Historical note:
 # CONDITIONAL -- do NOT add this directory to any Flux Kustomization while
 # workspace egress is unfiltered (today: llmsafespaces HelmRelease
 # networkPolicy.workspaceEgress.enabled=false and the workspace CNP removed
