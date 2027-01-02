@@ -44,6 +44,28 @@ spec:
   # facts and how to (re)apply this Secret. Secret content mirrors
   # frontend.tunnelsSidecar / serviceAccount.frontend from that package's
   # manifests/tunnels-values.yaml.
+  # P0 2027-01-02: the RDS-managed master secret auto-rotates (7 days). ESO syncs
+  # it into llmsafespaces-credentials, but the API reads
+  # LLMSAFESPACES_DATABASE_PASSWORD from env only at startup, so after a
+  # rotation every NEW DB connection failed (28P01) and /readyz went red with 0
+  # Service endpoints, 07:41-08:53 PT. The chart has no Deployment-level
+  # annotations (api.podAnnotations is pod-template only, and Reloader reads the
+  # workload's own metadata), so a Flux post-render patch adds the Reloader
+  # annotation: a change to llmsafespaces-credentials rolls the API.
+  # Reloader (kubernetes/apps/reloader) already watches this namespace.
+  postRenderers:
+    - kustomize:
+        patches:
+          - target:
+              kind: Deployment
+              name: llmsafespaces-api
+            patch: |
+              apiVersion: apps/v1
+              kind: Deployment
+              metadata:
+                name: llmsafespaces-api
+                annotations:
+                  secret.reloader.stakater.com/reload: llmsafespaces-credentials
   valuesFrom:
     - kind: Secret
       name: llmsafespaces-tunnels-values
